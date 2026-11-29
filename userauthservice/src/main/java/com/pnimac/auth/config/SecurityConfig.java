@@ -1,8 +1,10 @@
 package com.pnimac.auth.config;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -34,13 +36,19 @@ public class SecurityConfig {
 	private final CustomUserDetailsService userDetailsService;
 	private final ProblemAuthenticationEntryPoint authenticationEntryPoint;
 	private final ProblemAccessDeniedHandler accessDeniedHandler;
+	private final List<String> corsAllowedOrigins;
 
 	public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter, CustomUserDetailsService userDetailsService,
-			ProblemAuthenticationEntryPoint authenticationEntryPoint, ProblemAccessDeniedHandler accessDeniedHandler) {
+			ProblemAuthenticationEntryPoint authenticationEntryPoint, ProblemAccessDeniedHandler accessDeniedHandler,
+			@Value("${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000}") String allowedOrigins) {
 		this.jwtAuthFilter = jwtAuthFilter;
 		this.userDetailsService = userDetailsService;
 		this.authenticationEntryPoint = authenticationEntryPoint;
 		this.accessDeniedHandler = accessDeniedHandler;
+		this.corsAllowedOrigins = Arrays.stream(allowedOrigins.split(","))
+		        .map(String::trim)
+		        .filter(origin -> !origin.isEmpty())
+		        .toList();
 	}
 
 	@Bean
@@ -103,7 +111,7 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000")); // React app's URL
+		configuration.setAllowedOrigins(corsAllowedOrigins);
 		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
 		configuration.setAllowCredentials(true);

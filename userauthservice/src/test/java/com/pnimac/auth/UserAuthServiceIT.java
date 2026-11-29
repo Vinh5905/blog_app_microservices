@@ -27,7 +27,8 @@ import com.pnimac.auth.model.repository.UserRepository;
 @Testcontainers
 @ActiveProfiles("it")
 @AutoConfigureTestRestTemplate
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "APP_CORS_ALLOWED_ORIGINS=https://blogapp.example.test, , http://127.0.0.1:18080")
 class UserAuthServiceIT {
     @Container
     @ServiceConnection
@@ -50,15 +51,22 @@ class UserAuthServiceIT {
      */
     @Test
     void signupLoginAndReadCurrentUser() {
+        HttpHeaders signupHeaders = new HttpHeaders();
+        signupHeaders.setOrigin("https://blogapp.example.test");
         ResponseEntity<Map> signup = rest.postForEntity("/api/auth/signup",
-                Map.of("username", "alice", "email", "alice@example.test", "password", "Password123!"), Map.class);
+                new HttpEntity<>(Map.of("username", "alice", "email", "alice@example.test",
+                        "password", "Password123!"), signupHeaders), Map.class);
         assertThat(signup.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(signup.getHeaders().getAccessControlAllowOrigin()).isEqualTo("https://blogapp.example.test");
         assertThat(signup.getBody()).containsEntry("username", "alice").doesNotContainKey("password");
         assertThat(users.findByUsername("alice").orElseThrow().getPassword()).startsWith("$2");
 
+        HttpHeaders loginHeaders = new HttpHeaders();
+        loginHeaders.setOrigin("http://127.0.0.1:18080");
         ResponseEntity<Map> login = rest.postForEntity("/api/auth/login",
-                Map.of("username", "alice", "password", "Password123!"), Map.class);
+                new HttpEntity<>(Map.of("username", "alice", "password", "Password123!"), loginHeaders), Map.class);
         assertThat(login.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(login.getHeaders().getAccessControlAllowOrigin()).isEqualTo("http://127.0.0.1:18080");
         String token = (String) login.getBody().get("token");
 
         HttpHeaders headers = new HttpHeaders();
@@ -67,6 +75,18 @@ class UserAuthServiceIT {
                 new HttpEntity<>(headers), Map.class);
         assertThat(current.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(current.getBody()).containsEntry("username", "alice").doesNotContainKey("password");
+    }
+
+    @Test
+    void rejectsUnlistedSignupOrigin() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setOrigin("https://unlisted.example.test");
+        ResponseEntity<String> signup = rest.postForEntity("/api/auth/signup",
+                new HttpEntity<>(Map.of("username", "alice", "email", "alice@example.test",
+                        "password", "Password123!"), headers), String.class);
+        assertThat(signup.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(signup.getHeaders().getAccessControlAllowOrigin()).isNull();
+        assertThat(users.count()).isZero();
     }
 
     /**

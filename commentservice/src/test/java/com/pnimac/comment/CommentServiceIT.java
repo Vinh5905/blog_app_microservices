@@ -32,7 +32,8 @@ import io.jsonwebtoken.SignatureAlgorithm;
 @Testcontainers
 @ActiveProfiles("it")
 @AutoConfigureTestRestTemplate
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "APP_CORS_ALLOWED_ORIGINS=https://blogapp.example.test, , http://127.0.0.1:18080")
 class CommentServiceIT {
     private static final String SECRET = "test-only-jwt-secret-with-at-least-thirty-two-characters";
 
@@ -58,6 +59,7 @@ class CommentServiceIT {
         ResponseEntity<Map> created = rest.exchange("/api/comment/addComment", HttpMethod.POST,
                 entity(token("alice"), Map.of("postId", 7, "content", "Hello", "username", "victim")), Map.class);
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getHeaders().getAccessControlAllowOrigin()).isEqualTo("https://blogapp.example.test");
         assertThat(created.getBody()).containsEntry("username", "alice");
         long id = ((Number) created.getBody().get("id")).longValue();
 
@@ -127,6 +129,7 @@ class CommentServiceIT {
 
     private <T> HttpEntity<T> entity(String jwt, T body) {
         HttpHeaders headers = new HttpHeaders();
+        headers.setOrigin("https://blogapp.example.test");
         headers.setBearerAuth(jwt);
         return new HttpEntity<>(body, headers);
     }

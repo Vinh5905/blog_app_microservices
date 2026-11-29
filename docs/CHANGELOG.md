@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-11-29 — Configure browser origins for BlogApp dev
+
+- Changed: userauthservice, postservice, and commentservice read APP_CORS_ALLOWED_ORIGINS with localhost:3000 as the local default. Added dev and SSM preview origins in the GitOps ConfigMaps and updated HTTP integration tests.
+- Verified: Java unit and integration tests and configured JaCoCo checks passed on JDK 17. Frontend test and build passed. The isolated Docker Compose stack passed scripts/smoke-test.sh with an Origin header. An unlisted origin returned 403. Helm rendered the expected allowlist in all three backend ConfigMaps.
+- Pending: publish the updated backend images, sync GitOps dev configuration, and repeat the browser smoke test on dev.
+
 ## 2026-11-18 — Use Maven Central mirror inside Java Docker builds
 
 - Changed: set the Maven Wrapper distribution mirror in each Java build stage and explicitly use module-local Maven settings for dependency warm-up and packaging. Each settings file matches the existing CI Maven Central mirror and is copied by the existing module build context.

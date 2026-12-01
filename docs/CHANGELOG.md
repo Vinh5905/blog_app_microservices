@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-01 — Automate dev GitOps PRs and filter documentation changes
+
+- Changed: add a GitHub App job that creates or updates a dev GitOps PR from the verified application and migration image manifests. Classify PR and push changes so root docs/images, existing READMEs, AGENTS.md and Dependabot configuration skip heavy verification and image publication; keep Gitleaks and lightweight policy checks. Application assets, test inputs and unknown paths still require CI, and manual dispatch runs full verification. Use the same policy when checking release freshness so newer documentation-only commits do not invalidate an otherwise current release. Fix `scripts/verify.sh` to discover tests from the repository root using the relative `scripts` path and allow selecting Python with `PYTHON=python` on Git Bash.
+- Verified: the actual policy phase of the repaired `verify.sh` passed all 44 Python policy tests under Git Bash with Windows Python 3.13. Full shell syntax checking and `rhysd/actionlint:1.7.12` validation of `backend-ci.yml` passed. Parsed the workflow YAML and confirmed the reviewed job dependencies, gate handling and GitOps PR configuration.
+- Pending: run the full backend/frontend verification and image gates on GitHub Actions; full local integration testing was not run because the available local container verification path requires Docker socket access. Confirm the first real GitHub App release PR and verify a documentation-only change skips heavy CI without publishing images.
+
 ## 2026-11-29 — Configure browser origins for BlogApp dev
 
 - Changed: userauthservice, postservice, and commentservice read APP_CORS_ALLOWED_ORIGINS with localhost:3000 as the local default. Added dev and SSM preview origins in the GitOps ConfigMaps and updated HTTP integration tests.

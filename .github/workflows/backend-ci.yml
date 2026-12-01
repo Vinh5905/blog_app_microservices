@@ -18,6 +18,27 @@ env:
   MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
 
 jobs:
+  ci-changes:
+    name: Classify CI inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      required: ${{ steps.changes.outputs.required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate change policy and scanner inputs
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_ci_changes.py' -v
+          python3 scripts/trivy_inputs.py
+
+      - name: Classify changed paths
+        id: changes
+        run: python3 scripts/ci_changes.py detect
+
   gitleaks:
     name: Gitleaks secret gate
     runs-on: ubuntu-24.04
@@ -119,18 +140,30 @@ jobs:
 
   frontend-test-gate:
     name: Frontend test gate
+    needs: ci-changes
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Require successful change detection
+        env:
+          CHANGES_RESULT: ${{ needs.ci-changes.result }}
+          CI_REQUIRED: ${{ needs.ci-changes.outputs.required }}
+        run: python3 scripts/ci_changes.py gate --detection-only
+
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: needs.ci-changes.outputs.required == 'true'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: blog-client/package-lock.json
+
       - name: Test and build frontend
+        if: needs.ci-changes.outputs.required == 'true'
         working-directory: blog-client
         run: |
           npm ci
@@ -139,7 +172,8 @@ jobs:
 
   trivy-source:
     name: Trivy source gate
-    needs: backend-test-gate
+    needs: [ci-changes, backend-test-gate]
+    if: needs.ci-changes.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -237,6 +271,8 @@ jobs:
 
   verify:
     name: Verify ${{ matrix.module }}
+    needs: ci-changes
+    if: needs.ci-changes.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -300,11 +336,12 @@ jobs:
   sonar:
     name: Sonar ${{ matrix.module }}
     if: >-
-      github.ref == 'refs/heads/main' ||
+      needs.ci-changes.outputs.required == 'true' &&
+      (github.ref == 'refs/heads/main' ||
       (github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]')
-    needs: verify
+      github.actor != 'dependabot[bot]'))
+    needs: [ci-changes, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -378,28 +415,41 @@ jobs:
   sonar-quality-gate:
     name: Sonar quality gate
     if: always() && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
-    needs: sonar
+    needs: [ci-changes, sonar]
     runs-on: ubuntu-24.04
     steps:
-      - name: Require every Sonar analysis to pass
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Sonar result or intentional documentation skip
         env:
-          SONAR_RESULT: ${{ needs.sonar.result }}
-        run: test "$SONAR_RESULT" = success
+          CHANGES_RESULT: ${{ needs.ci-changes.result }}
+          CI_REQUIRED: ${{ needs.ci-changes.outputs.required }}
+          UPSTREAM_RESULT: ${{ needs.sonar.result }}
+        run: python3 scripts/ci_changes.py gate
 
   backend-test-gate:
     name: Backend test gate
     if: always()
-    needs: verify
+    needs: [ci-changes, verify]
     runs-on: ubuntu-24.04
     steps:
-      - name: Require every module to pass
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate backend result or intentional documentation skip
         env:
-          VERIFY_RESULT: ${{ needs.verify.result }}
-        run: test "$VERIFY_RESULT" = success
+          CHANGES_RESULT: ${{ needs.ci-changes.result }}
+          CI_REQUIRED: ${{ needs.ci-changes.outputs.required }}
+          UPSTREAM_RESULT: ${{ needs.verify.result }}
+        run: python3 scripts/ci_changes.py gate
 
   trivy-images:
     name: Trivy image gate
-    needs: [backend-test-gate, frontend-test-gate, trivy-source]
+    needs: [ci-changes, backend-test-gate, frontend-test-gate, trivy-source]
+    if: needs.ci-changes.outputs.required == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     outputs:
@@ -454,14 +504,19 @@ jobs:
 
   publish-images:
     name: Publish verified images
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [gitleaks, backend-test-gate, frontend-test-gate, sonar-quality-gate, trivy-source, trivy-images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-changes.outputs.required == 'true'
+    needs: [ci-changes, gitleaks, backend-test-gate, frontend-test-gate, sonar-quality-gate, trivy-source, trivy-images]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+
+    outputs:
+      artifact-id: ${{ steps.upload-release.outputs.artifact-id }}
+
     permissions:
       contents: read
       packages: write
       id-token: write
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -514,6 +569,7 @@ jobs:
           --source "$RUNNER_TEMP/trivy-source"
           --output "$RUNNER_TEMP/release"
       - name: Upload completed CI release manifest and verification evidence
+        id: upload-release
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: verified-release-${{ github.run_id }}-${{ github.run_attempt }}
@@ -530,6 +586,10 @@ jobs:
     needs: publish-images
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+
+    outputs:
+      artifact-id: ${{ steps.upload-migrations.outputs.artifact-id }}
+
     permissions:
       contents: read
       packages: write
@@ -611,9 +671,118 @@ jobs:
             "$entries" > "$evidence/migration-release.json"
 
       - name: Upload migration evidence
+        id: upload-migrations
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: migration-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/migration-evidence/
           retention-days: 90
+
+  open-gitops-pr:
+    name: Open dev GitOps PR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [publish-images, publish-migrations]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Check out application source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check release still matches current main CI inputs
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_changes.py candidate
+
+      - name: Require artifact IDs from both publish jobs
+        if: steps.candidate.outputs.current == 'true'
+        env:
+          APP_ARTIFACT_ID: ${{ needs.publish-images.outputs.artifact-id }}
+          MIGRATION_ARTIFACT_ID: ${{ needs.publish-migrations.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          [[ "$APP_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$MIGRATION_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$APP_ARTIFACT_ID" != "$MIGRATION_ARTIFACT_ID" ]]
+
+      - name: Download verified application release
+        if: steps.candidate.outputs.current == 'true'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          artifact-ids: ${{ needs.publish-images.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/gitops-app-release
+
+      - name: Download verified migration release
+        if: steps.candidate.outputs.current == 'true'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          artifact-ids: ${{ needs.publish-migrations.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/gitops-migration-release
+
+      - name: Generate dev release values
+        if: steps.candidate.outputs.current == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/render_gitops_release.py \
+            --app-manifest "$RUNNER_TEMP/gitops-app-release/release-manifest.json" \
+            --migration-manifest "$RUNNER_TEMP/gitops-migration-release/migration-release.json" \
+            --source-sha "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --output "$RUNNER_TEMP/dev-release-values.yaml"
+
+      - name: Create GitOps repository token
+        if: steps.candidate.outputs.current == 'true'
+        id: gitops-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.GITOPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
+          owner: Vinh5905
+          repositories: blog-gitops
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Check out GitOps main
+        if: steps.candidate.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Vinh5905/blog-gitops
+          ref: main
+          token: ${{ steps.gitops-token.outputs.token }}
+          path: gitops
+          persist-credentials: false
+
+      - name: Update dev release values
+        if: steps.candidate.outputs.current == 'true'
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/dev-release-values.yaml" \
+            gitops/environments/dev/release-values.yaml
+
+      - name: Create or update dev release PR
+        if: steps.candidate.outputs.current == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          token: ${{ steps.gitops-token.outputs.token }}
+          path: gitops
+          base: main
+          branch: chore/dev-image-update
+          add-paths: environments/dev/release-values.yaml
+          commit-message: "chore(dev): update BlogApp image digests"
+          title: "chore(dev): update BlogApp image digests"
+          body: |
+            Update five application images and three migration images from verified CI artifacts.
+
+            Source commit: ${{ github.sha }}
+            CI run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Review the GitOps checks before merging. Blue/green promotion remains manual.

@@ -2,11 +2,17 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-02 — Verify the automated dev release after promotion
+
+- Changed: completed the release from source main 41f5fa8 through the GitHub App image-update PR, Argo CD reconciliation and manual blue/green promotion on dev. Operational checks only; application code and infrastructure were not changed in this verification batch.
+- Verified: both blogapp-dev and blogapp-dev-config are Synced/Healthy at GitOps revision d318a51462628894500fee07b0ab00bca640cfa3. All three migration Jobs completed using the expected images; all five active Rollouts are Healthy with one Ready replica each. Eight preview readiness/HTML/CORS checks passed before promotion. Thirteen HTTPS/API smoke checks passed after promotion, covering frontend HTML/JavaScript, signup/login, posts, comments, malformed JWT rejection (401) and ownership rejection (403). The created comment and post were deleted successfully (204); two synthetic smoke accounts remain. [Documentation-only main CI](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46698134621) passed with heavy test/scan jobs and all image publication/GitOps PR jobs skipped.
+- Pending: none for this release verification. Per-AZ worker capacity and monitoring/observability remain separate dev milestones.
+
 ## 2026-12-01 — Automate dev GitOps PRs and filter documentation changes
 
 - Changed: add a GitHub App job that creates or updates a dev GitOps PR from the verified application and migration image manifests. Classify PR and push changes so root docs/images, existing READMEs, AGENTS.md and Dependabot configuration skip heavy verification and image publication; keep Gitleaks and lightweight policy checks. Application assets, test inputs and unknown paths still require CI, and manual dispatch runs full verification. Use the same policy when checking release freshness so newer documentation-only commits do not invalidate an otherwise current release. Fix `scripts/verify.sh` to discover tests from the repository root using the relative `scripts` path and allow selecting Python with `PYTHON=python` on Git Bash.
 - Verified: the repaired verify.sh policy phase passed all 44 tests under Git Bash; shell syntax and actionlint 1.7.12 passed. [Source PR #14](https://github.com/Vinh5905/blog_app_microservices/pull/14) CI passed, then [main CI run 46693976771](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46693976771) passed all 18 jobs and published the five application and three migration images. The GitHub App automatically opened [GitOps PR #7](https://github.com/Vinh5905/blog-gitops/pull/7), changing only environments/dev/release-values.yaml. All eight digests exactly matched the verified-release and migration-evidence artifacts from that run; the GitOps Helm render and Checkov steps passed.
-- Pending: merge GitOps PR #7, confirm webhook-triggered Argo CD reconciliation, migration Job completion and preview Rollout readiness, then perform the intended manual blue/green promotion.
+- Pending: none; deployment and promotion were verified on 2026-12-02 as recorded above.
 
 
 ## 2026-11-29 — Configure browser origins for BlogApp dev

@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-03 — Prepare application Prometheus metrics
+
+- Changed: add the Prometheus registry to the gateway, expose the Prometheus actuator endpoint on the existing management port in all four Java applications, add an application metric tag and HTTP request histograms, and permit the exact metrics endpoint in the three backend security chains.
+- Verified: review of all eight source/config changes; Maven XML and registry dependency checks; no duplicate metrics properties; management port remains 9090; git diff --check passed. Running PYTHON=python bash scripts/verify.sh passed all 44 policy tests and the gateway build with 1 context test and 4 route integration tests.
+- Pending: the local verify run used Java 26 and stopped compiling userauthservice with missing Lombok-generated methods; JaCoCo also reported unsupported class file version 70. Post/comment/frontend verification was not reached. Docker Desktop was unavailable, so Compose smoke and management endpoint runtime checks were not run. Verify with the repository's Java 17 CI/Docker environment, then publish/promote images and add Prometheus discovery in GitOps. No application images were published or deployed in this review.
+
 ## 2026-12-02 — Verify the automated dev release after promotion
 
 - Changed: completed the release from source main 41f5fa8 through the GitHub App image-update PR, Argo CD reconciliation and manual blue/green promotion on dev. Operational checks only; application code and infrastructure were not changed in this verification batch.

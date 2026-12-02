@@ -56,6 +56,7 @@ public class SecurityConfig {
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(authz -> authz
             .requestMatchers("/actuator/health/**").permitAll()
+            .requestMatchers("/actuator/prometheus").permitAll()
             .anyRequest().authenticated()
         )
 		.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

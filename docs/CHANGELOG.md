@@ -2,11 +2,11 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
-## 2026-12-03 — Prepare application Prometheus metrics
+## 2026-12-03 — Prepare application metrics and patch React Router
 
-- Changed: add the Prometheus registry to the gateway, expose metrics on the existing management port 9090, add application tags and HTTP histograms in all four Java applications, and permit the exact Prometheus endpoint in the three backend security chains.
-- Verified: static diff/XML/dependency/property checks; local 44 policy tests and 5 gateway tests. [Manual CI run 46932054700](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46932054700) passed all four Java verifies on JDK 17, frontend tests/build, Backend test gate and Gitleaks. The local userauthservice compile failure under Java 26 did not reproduce in these Java 17 builds. An isolated frontend copy using react-router-dom 7.18.3 passed both existing frontend tests and the production build; repository dependency files remain unchanged.
-- Pending: Trivy source gate failed on existing react-router 6.30.6, HIGH CVE-2026-139998; patch the dependency and rerun scans. Image scan was skipped. Sonar intentionally skips on manual feature-branch runs; full pull_request CI is still pending during the GitHub Actions/Webhooks incident. Runtime management endpoint checks and GitOps discovery remain pending. No application images were published/deployed in this batch.
+- Changed: add the gateway Prometheus registry, expose metrics on management port 9090, add application tags and HTTP histograms in all four Java services, and permit the exact Prometheus endpoint in backend security chains. Update react-router-dom/react-router from 6.30.6 to 7.18.3; this version still needs the follow-up patch noted below.
+- Verified: static diff/XML/dependency/property checks; local 44 policy tests and 5 gateway tests. [Manual CI run 46932873820](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46932873820) passed all four Java verifies on JDK 17, frontend gate, Backend test gate and Gitleaks. On commit 4977606, npm ci, both frontend tests and production build passed locally. An isolated frontend copy with react-router-dom 7.18.7 passed both tests/build and a checksum-verified Trivy 0.74.0 scan including dev dependencies: 0 HIGH/CRITICAL, 2 MEDIUM. Repository dependency files were not modified during this candidate test.
+- Pending: committed 7.18.3 still fails Trivy on HIGH CVE-2026-139995/CVE-2026-139996; apply the verified 7.18.7 candidate and rerun full PR CI/image scans. The original CVE-2026-139998 no longer appears in the new scan. Sonar skips on manual feature-branch runs; pull_request checks remain required. Runtime metrics endpoint checks and GitOps discovery remain pending. No application images were published/deployed in this batch.
 
 ## 2026-12-02 — Verify the automated dev release after promotion
 

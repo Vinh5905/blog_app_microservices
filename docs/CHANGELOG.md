@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-03 — Prepare application metrics and patch frontend dependencies
+
+- Changed: add the gateway Prometheus registry, expose management metrics on port 9090, application tags and HTTP histograms in four Java services, and permit the exact backend metrics endpoint. Upgrade react-router-dom/react-router to 7.18.7.
+- Verified: static diff/property/dependency checks, frontend tests/build in the 7.18.7 fixture and a frontend Trivy 0.74.0 scan with 0 HIGH/CRITICAL. [Manual CI run 46935339931](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46935339931) passed all four JDK17 verifies, frontend gate, Backend test gate, Gitleaks and Trivy source gate. Image reports for all four Java services contain 0 HIGH/CRITICAL.
+- Pending: frontend image gate reports CVE-2026-140044 in busybox/busybox-binsh/ssl_client 1.37.0-r31. Add minimum 1.37.0-r32 to the runtime APK upgrade step; all three patched packages were confirmed in the official Alpine v3.24 x86_64 APKINDEX, but the Dockerfile patch has not yet been applied/built/scanned. Full pull_request checks including Sonar still need to pass; manual feature-branch runs skip Sonar. Runtime metrics endpoint checks and GitOps discovery remain pending. No images were published/deployed in this batch.
+
 ## 2026-12-02 — Verify the automated dev release after promotion
 
 - Changed: completed the release from source main 41f5fa8 through the GitHub App image-update PR, Argo CD reconciliation and manual blue/green promotion on dev. Operational checks only; application code and infrastructure were not changed in this verification batch.

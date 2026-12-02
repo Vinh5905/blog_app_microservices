@@ -2,11 +2,11 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
-## 2026-12-03 — Prepare application metrics and patch React Router
+## 2026-12-03 — Prepare application metrics and patch frontend dependencies
 
-- Changed: add the gateway Prometheus registry, expose metrics on management port 9090, add application tags and HTTP histograms in all four Java services, and permit the exact Prometheus endpoint in backend security chains. Update react-router-dom/react-router from 6.30.6 to 7.18.3; this version still needs the follow-up patch noted below.
-- Verified: static diff/XML/dependency/property checks; local 44 policy tests and 5 gateway tests. [Manual CI run 46932873820](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46932873820) passed all four Java verifies on JDK 17, frontend gate, Backend test gate and Gitleaks. On commit 4977606, npm ci, both frontend tests and production build passed locally. An isolated frontend copy with react-router-dom 7.18.7 passed both tests/build and a checksum-verified Trivy 0.74.0 scan including dev dependencies: 0 HIGH/CRITICAL, 2 MEDIUM. Repository dependency files were not modified during this candidate test.
-- Pending: committed 7.18.3 still fails Trivy on HIGH CVE-2026-139995/CVE-2026-139996; apply the verified 7.18.7 candidate and rerun full PR CI/image scans. The original CVE-2026-139998 no longer appears in the new scan. Sonar skips on manual feature-branch runs; pull_request checks remain required. Runtime metrics endpoint checks and GitOps discovery remain pending. No application images were published/deployed in this batch.
+- Changed: add the gateway Prometheus registry, expose management metrics on port 9090, application tags and HTTP histograms in four Java services, and permit the exact backend metrics endpoint. Upgrade react-router-dom/react-router to 7.18.7.
+- Verified: static diff/property/dependency checks, frontend tests/build in the 7.18.7 fixture and a frontend Trivy 0.74.0 scan with 0 HIGH/CRITICAL. [Manual CI run 46935339931](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46935339931) passed all four JDK17 verifies, frontend gate, Backend test gate, Gitleaks and Trivy source gate. Image reports for all four Java services contain 0 HIGH/CRITICAL.
+- Pending: frontend image gate reports CVE-2026-140044 in busybox/busybox-binsh/ssl_client 1.37.0-r31. Add minimum 1.37.0-r32 to the runtime APK upgrade step; all three patched packages were confirmed in the official Alpine v3.24 x86_64 APKINDEX, but the Dockerfile patch has not yet been applied/built/scanned. Full pull_request checks including Sonar still need to pass; manual feature-branch runs skip Sonar. Runtime metrics endpoint checks and GitOps discovery remain pending. No images were published/deployed in this batch.
 
 ## 2026-12-02 — Verify the automated dev release after promotion
 

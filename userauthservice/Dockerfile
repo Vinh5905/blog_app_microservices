@@ -1,3 +1,8 @@
+FROM scratch AS otel-agent
+
+ADD --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d \
+    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar \
+    /opentelemetry-javaagent.jar
 FROM eclipse-temurin:17-jdk-jammy@sha256:60fcdd4a85c94a23ef86d0d55867c6a8dbc4f7c3efc8286e259956c3ea4ef08c AS build
 WORKDIR /workspace
 ENV MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
@@ -14,7 +19,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --home-dir /app app
 WORKDIR /app
+
 COPY --from=build --chown=app:app /workspace/app.jar app.jar
+
+COPY --from=otel-agent --chown=app:app --chmod=0444 \
+    /opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
+
 USER app
 EXPOSE 8080 9090
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

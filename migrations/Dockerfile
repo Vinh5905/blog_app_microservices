@@ -14,6 +14,7 @@ FROM eclipse-temurin:17-jre-jammy@sha256:aa6381384f8db99762fa7d0d3c2b5de58874e5f
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         apt libapt-pkg6.0 libbrotli1 libssl3 openssl \
+        libc-bin libc6 locales \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /flyway

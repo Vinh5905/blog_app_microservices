@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-11 — Patch glibc in Flyway migration images
+
+- Changed: upgrade libc-bin, libc6 and locales in the shared flyway-base stage of migrations/Dockerfile. The main release after PR #18 stopped during the migration-userauthservice scan because CVE-2026-136270 was fixed in the application images but the migration runtime still contained glibc 2.35-0ubuntu3.15. No migration images were published by that failed job and the GitOps PR job was skipped.
+- Verified: all three local migration images retain runtime UID/GID 10001:10001 and contain libc-bin, libc6 and locales 2.35-0ubuntu3.19. Trivy 0.74.0 scanned OS and Java dependencies for each image using security/trivy/trivy.yaml and the same HIGH/CRITICAL, ignore-unfixed and exit-code policy as CI; all three scans exited 0 with no blocking findings. The user reported the successful build/Flyway version-check loop. git diff --check passed.
+- Pending: commit/push, PR review and merge, successful main migration build/scan/publication/signature verification, and the resulting GitOps release PR. The migration job currently runs on main pushes; local migration scan evidence does not imply a PR migration gate or a successful database migration.
+
 ## 2026-12-11 — Package the OpenTelemetry Java Agent
 
 - Changed: package OpenTelemetry Java Agent 2.34.0 in the gateway and three backend runtime images using a checksum-verified download and a read-only JAR owned by the existing non-root app user. Preserve the application entrypoints; agent activation remains a separate GitOps runtime change.

@@ -642,6 +642,10 @@ jobs:
           identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/backend-ci.yml@refs/heads/main"
           : > "$entries"
 
+          cosign() {
+            python3 scripts/cosign_retry.py "$@"
+          }
+
           for module in userauthservice postservice commentservice; do
             image="blogapp-ci/migration-$module:$GITHUB_SHA"
             repository="ghcr.io/${GITHUB_REPOSITORY,,}/migration-$module"

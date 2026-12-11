@@ -15,6 +15,8 @@ import re
 import shutil
 import subprocess
 
+from cosign_retry import run_cosign
+
 from trivy_policy import MODULES, evaluate, read_json, validate_exceptions, validate_image_identity
 from trivy_inputs import validate_scan_inputs
 
@@ -22,6 +24,8 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
 
 def command(*args):
+    if args and args[0] == "cosign":
+        return run_cosign(*args[1:])
     return subprocess.run(args, check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
 
 

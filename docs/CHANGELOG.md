@@ -2,6 +2,12 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-12 — Bound retries for transient Cosign signing failures
+
+- Changed: route application and migration Cosign commands through a shared helper with three attempts, 5/15-second delays and a 180-second per-process timeout. Retry recognized OIDC JSON/service/network failures; keep signature, identity, issuer and authorization failures fatal and preserve existing release completion checks.
+- Verified: PYTHON=python bash scripts/verify.sh passed on JDK17 with MSYS conversion overrides unset: 52 policy tests (including eight retry/CLI tests), 44 Java tests with the configured coverage gates, two frontend tests and production build. The first attempt stopped because Docker was not running; after starting Docker Desktop, the full suite passed with no skipped Java tests. Workflow YAML parsing, migration Bash syntax and git diff --check passed; a structural comparison confirmed the wrapper is the only workflow change. npm still reports the two previously observed moderate findings; no dependency or scan policy changed.
+- Pending: PR CI, successful main application/migration signing and the resulting GitOps release PR. Local mocks do not prove remote OIDC/Rekor recovery; re-running an older workflow does not load this helper.
+
 ## 2026-12-11 — Add API request logs for trace correlation
 
 - Changed: add an API request receipt logger to the WebFlux gateway and three Servlet backends, with three focused tests per module. Log only a fixed event name and HTTP method; skip management endpoints, preserve downstream execution/errors, and leave trace context injection to the existing Java Agent.

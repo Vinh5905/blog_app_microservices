@@ -2,11 +2,18 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-11 — Package the OpenTelemetry Java Agent
+
+- Changed: package OpenTelemetry Java Agent 2.34.0 in the gateway and three backend runtime images using a checksum-verified download and a read-only JAR owned by the existing non-root app user. Preserve the application entrypoints; agent activation remains a separate GitOps runtime change.
+- Verified: Docker downloaded the official agent artifact and matched SHA-256 da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d. The user verified agent loading with Java 17 in the gateway image. With portable Temurin JDK 17.0.21.1+2 and MSYS_NO_PATHCONV/MSYS2_ARG_CONV_EXCL unset, PYTHON=python bash scripts/verify.sh passed 44 policy tests, 32 Java unit/integration tests, all Java coverage gates, two frontend tests and the production build. git diff --check passed. The user reported a successful Compose smoke test covering same-origin signup/login, posts/comments, malformed JWT rejection (401), ownership rejection (403) and post/comment cleanup.
+- Pending: review PR security scans and the two moderate npm audit findings reported by npm ci, publish the updated images, enable the agent through GitOps and verify real application traces through Alloy/Tempo. No application tracing deployment is claimed by the local checks.
+
 ## 2026-12-03 — Prepare application metrics and patch frontend dependencies
 
-- Changed: add the gateway Prometheus registry, expose management metrics on port 9090, application tags and HTTP histograms in four Java services, and permit the exact backend metrics endpoint. Upgrade react-router-dom/react-router to 7.18.7.
-- Verified: static diff/property/dependency checks, frontend tests/build in the 7.18.7 fixture and a frontend Trivy 0.74.0 scan with 0 HIGH/CRITICAL. [Manual CI run 46935339931](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46935339931) passed all four JDK17 verifies, frontend gate, Backend test gate, Gitleaks and Trivy source gate. Image reports for all four Java services contain 0 HIGH/CRITICAL.
-- Pending: frontend image gate reports CVE-2026-140044 in busybox/busybox-binsh/ssl_client 1.37.0-r31. Add minimum 1.37.0-r32 to the runtime APK upgrade step; all three patched packages were confirmed in the official Alpine v3.24 x86_64 APKINDEX, but the Dockerfile patch has not yet been applied/built/scanned. Full pull_request checks including Sonar still need to pass; manual feature-branch runs skip Sonar. Runtime metrics endpoint checks and GitOps discovery remain pending. No images were published/deployed in this batch.
+- Changed: add the gateway Prometheus registry, expose management metrics on port 9090, application tags and HTTP histograms in four Java services, and permit the exact backend metrics endpoint. Upgrade react-router-dom/react-router to 7.18.7 and the frontend runtime BusyBox, busybox-binsh and ssl_client packages to at least 1.37.0-r32 while preserving UID 101.
+- Verified: [full PR CI run 46938853397](https://github.com/Vinh5905/blog_app_microservices/actions/runs/46938853397) passed on c92a149268ff7c70c6ce57d31ab2968de17dfc97: four JDK17 verifies, frontend tests/build, Backend test gate, Gitleaks, all four Sonar jobs and Sonar quality gate, Trivy source and image gates. The image artifact reports zero HIGH/CRITICAL findings in all five application images. The preceding manual run also confirmed the three frontend BusyBox packages at 1.37.0-r32.
+- Release: PR #17 merged as 4c488d24e7509560f6c143d509e41bab80a43a05. Main CI run 46941612211 succeeded after retrying a GHCR push EOF and a failed GitHub compare API call. Application and migration publication succeeded in attempt 2; the GitOps PR job succeeded in attempt 3. [GitOps PR #12](https://github.com/Vinh5905/blog-gitops/pull/12) changes only release-values.yaml; all eight image digests match the application/migration release artifacts for this source SHA.
+- Pending: GitOps PR CI/review and merge, deployment after dev is resumed, live metrics endpoint checks, and GitOps discovery. AWS dev remains shut down; this release has not been deployed.
 
 ## 2026-12-02 — Verify the automated dev release after promotion
 

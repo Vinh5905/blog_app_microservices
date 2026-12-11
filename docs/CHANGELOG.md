@@ -2,6 +2,13 @@
 
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
+## 2026-12-11 — Add API request logs for trace correlation
+
+- Changed: add an API request receipt logger to the WebFlux gateway and three Servlet backends, with three focused tests per module. Log only a fixed event name and HTTP method; skip management endpoints, preserve downstream execution/errors, and leave trace context injection to the existing Java Agent.
+- Verified: PYTHON=python bash scripts/verify.sh passed with portable Temurin JDK17 and the MSYS conversion overrides unset: 44 policy tests, 44 Java unit/integration tests (including 12 new logger tests), configured coverage gates, two frontend tests and the production build. Docker Compose rebuilt the four Java images; six services were healthy and scripts/smoke-test.sh passed signup/login, posts/comments, malformed JWT rejection, ownership checks and post/comment cleanup.
+- Verified runtime context: temporarily enabled the packaged Java Agent and the GitOps log pattern on all four local Java services, with OTLP exporters disabled. Three HTTP200 requests produced matching gateway/backend trace_id values for UserAuth, Post and Comment, with valid span_id values. Restored the original Compose environment; all six services remained healthy and the existing MySQL volume was preserved. This validates local MDC injection, not deployment or Loki/Tempo UI navigation on dev.
+- Pending: source PR/CI, verified image release and dev preview checks, then end-to-end Loki/Tempo navigation before promotion. npm ci still reports the two previously observed moderate findings; no dependency or scan policy changes were made. Smoke tests leave two synthetic accounts; created posts/comments were cleaned up.
+
 ## 2026-12-11 — Patch glibc in Flyway migration images
 
 - Changed: upgrade libc-bin, libc6 and locales in the shared flyway-base stage of migrations/Dockerfile. The main release after PR #18 stopped during the migration-userauthservice scan because CVE-2026-136270 was fixed in the application images but the migration runtime still contained glibc 2.35-0ubuntu3.15. No migration images were published by that failed job and the GitOps PR job was skipped.

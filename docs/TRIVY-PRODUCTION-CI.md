@@ -1,6 +1,8 @@
 # Trivy trong CI BlogApp
 
-**Cập nhật 2026-09-26:** nhánh triển khai chuyển source/config/image sang gate chặn, bổ sung frontend test/build, phát hành GHCR theo digest với Cosign và quét lại image hàng ngày. Local verification đã pass; bằng chứng tại thời điểm commit được ghi trong CHANGELOG, kết quả GitHub mới nhất ở [PR #3](https://github.com/Vinh5905/blog_app_microservices/pull/3). Phát hành trusted `main` cần kiểm chứng riêng sau merge. Không coi code đã viết là bằng chứng phát hành thành công.
+**12/12/2026.** [Main CI](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) đạt Trivy source gate, Trivy image gate, publish ứng dụng và Flyway. Xem [sự cố glibc](https://github.com/Vinh5905/blog-gitops/blob/main/docs/troubleshooting/40-trivy-glibc-runtime-migration.md) về khác biệt phạm vi giữa PR và main. Khi đối chiếu release, kiểm cả ba migration digest cùng năm image app. Kết quả scan ngày 25–26/09 bên dưới là lịch sử.
+
+[PR #21](https://github.com/Vinh5905/blog_app_microservices/pull/21) bổ sung retry có giới hạn cho lỗi dịch vụ ký tạm thời. Kết quả ký và kết quả quét là hai điều kiện riêng. Không bỏ qua finding vì lỗi Rekor.
 
 ## Luồng hiện tại
 

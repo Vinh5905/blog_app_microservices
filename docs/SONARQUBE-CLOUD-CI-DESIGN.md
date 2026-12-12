@@ -1,6 +1,6 @@
 # SonarQube Cloud trong CI của BlogApp
 
-**Trạng thái:** PR #2 là draft để kiểm chứng CI, đã chạy thành công bốn backend scan và Quality Gate trên GitHub; ruleset `main` đã bật hai required check tổng hợp. Chưa đưa workflow vào `main` và frontend vẫn ở giai đoạn baseline thủ công.
+**12/12/2026.** [Main CI](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) xác nhận bốn job Sonar Java và Sonar quality gate thành công. [Frontend test gate](../.github/workflows/backend-ci.yml) chạy riêng với [Sonar frontend baseline](../.github/workflows/frontend-sonar-baseline.yml). Các mô tả draft PR #2 bên dưới thuộc giai đoạn thiết kế.
 
 **Ngày:** 2026-09-25.
 

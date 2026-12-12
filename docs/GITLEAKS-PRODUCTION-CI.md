@@ -1,5 +1,7 @@
 # Gitleaks production CI cho BlogApp
 
+[Main CI ngày 12/12/2026](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) ghi nhận Gitleaks secret gate thành công. Khi kiểm chứng lại, xem cả Classify CI inputs và log gate để phân biệt lần quét với lần bỏ qua có chủ đích cho tài liệu.
+
 **Ngày triển khai:** 2026-09-30
 
 **Gate ổn định:** `Gitleaks secret gate`

@@ -1,5 +1,23 @@
 # Source remediation history
 
+## 2026-12-12 — Prepare teammate handoff
+
+- Changed: expanded AGENTS.md with local prerequisites, verification, release ownership across repositories and pending recovery work.
+- Verified: compared instructions with scripts/verify.sh, scripts/smoke-test.sh and .github/workflows/backend-ci.yml. Documentation only.
+- Pending: run the local setup on the incoming teammate’s machine. No deployment performed.
+
+## 2026-12-12 — Align remaining dev acceptance milestones
+
+- Changed: linked the dev plan and added GitOps, dashboard access, Cloudflare and final regression checks to NEXT-STEPS.
+- Verified: reviewed the GitOps #51 Application policies and the exact webhook route in the Argo CD values. Documentation only.
+- Pending: recovery drills, automation checks, protected dashboard access, edge controls and combined acceptance.
+
+## 2026-12-12 — Reconcile application and dev acceptance documentation
+
+- Changed: refreshed the README, handoff, architecture context, test and CI notes. Earlier pending items describe their original checkpoints.
+- Verified: GitHub API GET [run 48857934698](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) and its jobs endpoint returned success for e947c8b and all 18 jobs. GitOps release-values.yaml references that SHA. The recorded post-scale-in `BLOG_URL=https://dev.blogapp.todicode.tech bash scripts/smoke-test.sh` exited 0. No new runtime tests in this documentation update.
+- Pending: isolated restore and RPO/RTO evidence, dependency follow-up and combined HPA-to-worker test. Staging and production remain outside dev acceptance.
+
 This is the concise handoff log for implementation work. The architecture source of truth remains `Kien-truc-DevOps-BlogApp copy.md`.
 
 ## 2026-12-12 — Bound retries for transient Cosign signing failures

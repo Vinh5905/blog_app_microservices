@@ -1,5 +1,7 @@
 Kiến trúc DevOps cho BlogApp Java Microservices
 
+> **Đối chiếu 12/12/2026.** [Bàn giao hiện tại](NEXT-STEPS.md) ghi rõ phần đã chạy trên dev. Mục 4 là audit ban đầu, mục 6 là yêu cầu thiết kế và mục 17 là tiêu chí nghiệm thu. Dev đã bỏ Eureka/Config Server, dùng DNS và biến môi trường, chạy CI, GitOps, observability và autoscaling. Cấu hình HA, staging và prod trong sơ đồ vẫn là mục tiêu. Giới hạn Gateway dev thực tế là 1–2 replica với CPU 60%.
+
 Tài liệu thiết kế và hướng dẫn triển khai đồ án trên AWS EC2 với Kubernetes tự quản lý
 
 Ngày đối chiếu nguồn gốc 15 tháng 09 năm 2026 • Cập nhật CD và ASG ngày 17 tháng 09 năm 2026 • Phiên bản thiết kế 1.1

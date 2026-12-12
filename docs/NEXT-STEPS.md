@@ -1,49 +1,72 @@
-# BlogApp — Hiện trạng và kế hoạch tiếp theo
+# BlogApp — Bàn giao dev ngày 12/12/2026
 
-Cập nhật lần cuối: 2026-09-20
+**Mốc đã đối chiếu:** source [PR #21](https://github.com/Vinh5905/blog_app_microservices/pull/21) `e947c8b`, infra [PR #16](https://github.com/Vinh5905/blog-infra/pull/16) `a4fdff3`, GitOps [PR #51](https://github.com/Vinh5905/blog-gitops/pull/51) `bbad434`. Đây là ba lịch sử Git độc lập. Dùng [CHANGELOG](CHANGELOG.md) để tra từng lần kiểm chứng.
 
-Đây là tài liệu bàn giao ngắn để tiếp tục triển khai project. Nguồn kiến trúc chính vẫn là `Kien-truc-DevOps-BlogApp copy.md`, đặc biệt các mục 4, 6 và 17. Dùng `CHANGELOG.md` để kiểm tra những công việc đã thực sự hoàn thành và có bằng chứng chạy.
+## 1. Từ source tới dev
 
-Kế hoạch triển khai chi tiết cho phase hiện tại nằm tại `BACKEND-TESTING-PLAN.md`.
+| Mốc | Đã xác nhận | Cách kiểm tra lại |
+|---|---|---|
+| Local | Năm module runtime, MySQL, frontend cùng origin /api. Frontend dùng Vite. Đợt verify ghi nhận 44 Java test, 2 frontend test và 52 policy test. | [Backend](BACKEND-TESTING-PLAN.md), [frontend](../blog-client/README.md) và scripts/verify.sh |
+| CI | [Run 48857934698](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) thành công 18/18 job, gồm Gitleaks, Sonar bốn Java service, Trivy source/image, publish app, migration và tạo PR dev. | [Workflow](../.github/workflows/backend-ci.yml) và [Trivy](TRIVY-PRODUCTION-CI.md) |
+| Phát hành | Năm image app và ba Flyway được ghim digest. Job migration chạy trước workload dev. | [Release values](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml) |
+| Chuyển traffic | Green của bốn Java service đạt Analysis và smoke. Lỗi thử trên PostService đã chặn promote, sau đó revert qua Git. | [Analysis](https://github.com/Vinh5905/blog-gitops/blob/main/docs/bluegreen-analysis.md) |
+| Observability | JVM và HTTP metrics, Java Agent, Alloy, Loki, Tempo. Đã kiểm log ↔ trace và Slack FIRING/RESOLVED khi mất scrape. | [Monitoring](https://github.com/Vinh5905/blog-gitops/blob/main/docs/monitoring-dev.md) |
+| Tải và capacity | Gateway 1–2 replica, CPU 60% theo request. k6 ghi 0 HTTP lỗi trong 24.257 request khi promote. Bài worker riêng tăng 2 → 3 rồi giảm về 2. | [Gateway](https://github.com/Vinh5905/blog-gitops/blob/main/docs/gateway-hpa-bluegreen.md) · [Worker](https://github.com/Vinh5905/blog-gitops/blob/main/docs/cluster-autoscaler.md) |
 
-## 1. Baseline hiện tại
+### Quy ước runtime cần giữ
 
-Ứng dụng hiện có năm module runtime:
+- Trình duyệt dùng cùng origin qua /api. Gateway định tuyến tới ba backend bằng DNS và biến môi trường. Eureka và Spring Cloud Config đã được gỡ.
+- Không nhận danh tính tác giả từ payload. Backend dùng JWT đã xác thực và kiểm quyền sở hữu khi xóa.
+- Ba database logic dùng chung RDS MySQL trên dev. Pool tối đa 5, minimum idle 1 mỗi pod backend. Tính cả hai màu khi thay đổi replica. Xem [sự cố ngân sách kết nối](https://github.com/Vinh5905/blog-gitops/blob/main/docs/troubleshooting/43-mysql-connection-budget-bluegreen.md).
+- Chạy scripts/verify.sh khi thay đổi source hoặc cấu hình. Khi thay runtime, kiểm Docker Compose, health và smoke local theo [hướng dẫn](../AGENTS.md).
 
-- `blog-client`
-- `api-gateway-server`
-- `userauthservice`
-- `postservice`
-- `commentservice`
+## 2. Kiểm tra sau release
 
-Eureka và Spring Cloud Config đã được loại bỏ. Service discovery dùng DNS/URL cấu hình qua environment. Trình duyệt chỉ gọi API cùng origin qua `/api`.
+Từ repo nguồn trên Git Bash, chạy khi dev đang bật. Script tạo hai tài khoản thử và dọn bài viết, bình luận. Chỉ dùng endpoint dev được phép.
 
-Baseline Docker Compose local đang hoạt động:
+~~~bash
+(
+  unset MSYS_NO_PATHCONV MSYS2_ARG_CONV_EXCL
+  BLOG_URL=https://dev.blogapp.todicode.tech bash scripts/smoke-test.sh
+)
+~~~
 
-- MySQL và cả năm container ứng dụng đều báo healthy.
-- Chỉ `blog-client` được publish tại `http://localhost:3000`.
-- Các image dùng multi-stage build và runtime non-root.
-- Cấu hình database và JWT được truyền bằng environment variables.
-- Auth, post và comment có database cùng application user riêng.
-- Gateway có ba route riêng cho auth, post và comment.
-- JWT không hợp lệ trả HTTP 401.
-- Tác giả post/comment lấy từ JWT đã xác thực, không tin giá trị client gửi lên.
-- Xóa post/comment kiểm tra quyền sở hữu phía server.
-- Smoke flow signup, login, post và comment đã từng chạy thành công qua public frontend origin.
+Lần sau scale-in đạt exit 0, gồm JWT sai trả 401 và kiểm tra chủ sở hữu trả 403. Đây là smoke của active. Muốn xác nhận Green phải kiểm tra selector và endpoint của preview. Xem [troubleshooting](https://github.com/Vinh5905/blog-gitops/blob/main/docs/troubleshooting/README.md).
 
-`scripts/verify.sh` hiện build thành công bốn module Maven và frontend production build. Backend quality gate của phase hiện tại đã được triển khai:
+## 3. Ưu tiên tiếp theo
 
-- Auth, post và comment có unit test, HTTP/security integration test và MySQL 8.4 Testcontainers test.
-- Auth có Flyway test từ database trống và từ V1 lên latest.
-- Gateway có WireMock route contract test cho ba nhóm API.
-- Maven Surefire/Failsafe và JaCoCo chặn build; ngưỡng business service là 80% line và 70% branch.
-- GitHub Actions chạy matrix `clean verify` cho bốn module và gom kết quả vào required check `backend-test-gate`.
-- Frontend chưa có test và đang pass nhờ `--passWithNoTests`.
-- Dependency tree frontend đang báo 71 audit findings.
-- Frontend ESLint và Spring Security vẫn có cảnh báo deprecated.
-- Gateway chưa expose Prometheus metrics như ba business service.
+1. **Khôi phục dev.** Theo [kế hoạch infra](https://github.com/Vinh5905/blog-infra/blob/main/docs/04-nghiem-thu-va-van-hanh.md), kiểm tra RDS ở đích riêng, đối chiếu lịch sử Flyway, dữ liệu và luồng nghiệp vụ trên bản thử. Không dùng URL dev đang hoạt động làm bằng chứng cho bản restore. Kiểm riêng etcd, state và khóa giải mã. Ghi RPO/RTO thực đo.
+2. **Chất lượng release.** Rà lại hai finding npm mức moderate đã ghi nhận trong lần verify gần nhất. Xem xét quét sớm cả ba image migration trên PR. Run thành công chưa chứng minh retry Cosign đã phải chạy trên GitHub.
+3. **GitOps Automation.** Đối chiếu PR cập nhật digest với webhook, refresh và sync. Kiểm tra polling và self-heal. Giữ bước promote Green thủ công.
+4. **Dashboard và Zero Trust.** Argo CD, Grafana và Rollouts dự kiến truy cập qua Access/Tunnel. Quyền quản trị tách khỏi JWT của người dùng BlogApp.
+5. **Cloudflare Security.** Kiểm thử HTTPS cùng origin, JWT, ownership, đăng nhập và webhook sau khi bật proxy, WAF và rate limit. Nếu cần Turnstile, lập thay đổi riêng cho frontend và xác minh phía server.
+6. **Nghiệm thu tổng hợp.** Đối chiếu tải, HPA, Pending, cấp worker và giảm tải với kết quả DR và kiểm tra bảo mật. Chưa nghiệm thu staging hoặc prod.
 
-## 2. Nhánh học Kubernetes
+Thứ tự chính thức và trách nhiệm từng repo nằm trong [kế hoạch dev](https://github.com/Vinh5905/blog-infra/blob/main/docs/ke-hoach-hoan-thien-dev.md). Đây là công việc dự kiến, chưa có bằng chứng triển khai Cloudflare.
+
+## 4. Bằng chứng cần lưu cho mỗi phase
+
+Tùy phase, lưu các artifact sau:
+
+- Source commit SHA.
+- Tool/platform versions đã pin.
+- Exact verification commands và kết quả.
+- Test, coverage, lint và scan reports.
+- Terraform plan đã review.
+- Image digests, SBOM, provenance và signatures.
+- GitOps promotion pull requests.
+- Migration, load, rollback và restore reports.
+- Dashboard và alert-rule exports.
+- Bằng chứng alert firing/resolved.
+- Số liệu deployment frequency, lead time, failure rate và recovery time.
+
+Mỗi batch có ý nghĩa phải thêm một entry factual vào `docs/CHANGELOG.md`. Không đánh dấu test, deployment, môi trường hoặc acceptance criterion là hoàn thành nếu chưa có bằng chứng từ lần chạy thật.
+
+## Phụ lục lịch sử ngày 20/09/2026
+
+Các phase dưới đây giữ tiêu chí thiết kế và bài lab cũ để tra cứu. Dùng mục 1–3 ở trên khi lựa chọn việc tiếp theo.
+
+### A. Nhánh học Kubernetes
 
 Nhánh `feature/kubernetes-labs`, commit `fd9c0b5`, hiện chứa:
 
@@ -65,25 +88,11 @@ Trước khi merge nhánh:
 4. Ghi bằng chứng kiểm chứng vào `CHANGELOG.md`.
 5. Chỉ merge vào `main` khi lệnh trong tài liệu khớp với hành vi quan sát được.
 
-## 3. Trạng thái các mốc
+### B. Kế hoạch triển khai ban đầu
 
-| Mốc | Trạng thái | Phần còn thiếu |
-| --- | --- | --- |
-| 1. Audit và sửa ứng dụng | Backend quality baseline đạt | Frontend component/E2E test và dependency cleanup |
-| 2. Docker và cấu hình ngoài | Đạt baseline local | Rà lại hardening khi đưa sang Kubernetes |
-| 3. CI đầy đủ | Backend test gate đã có | Frontend gate, security scan, image build/sign/SBOM và release flow |
-| 4. AWS dev bằng Terraform | Chưa làm | State, VPC, compute, LB, RDS, IAM và inventory |
-| 5. kubeadm, platform dev và ASG | Chưa làm | Ansible, cluster bootstrap, storage và node lifecycle |
-| 6. GitOps và observability dev | Chưa làm | Helm, Argo CD, Rollouts, Prometheus, Grafana, Loki và Tempo |
-| 7. Staging tương đương prod | Chưa làm | Ba AZ, load, migration, rollback, restore và scaling evidence |
-| 8. Prod và promotion | Chưa làm | Approval có audit và blue-green cùng digest |
-| 9. Game day và bảo vệ | Chưa làm | Failure exercises, restore evidence và báo cáo SLO |
+#### Phase 1 — Hoàn thiện application quality baseline
 
-## 4. Kế hoạch triển khai
-
-### Phase 1 — Hoàn thiện application quality baseline
-
-Đây là ưu tiên ngay tiếp theo. Không coi context-load tests hiện tại là đủ bằng chứng nghiệm thu.
+Đây là ưu tiên tại thời điểm lập kế hoạch. Không coi context-load tests hiện tại là đủ bằng chứng nghiệm thu.
 
 #### Backend tests — hoàn thành 2026-09-20
 
@@ -127,7 +136,7 @@ docker compose ps
 
 Chạy thêm negative-path tests cho malformed JWT và hành vi xóa chéo giữa hai user. Ghi exact commands và kết quả vào `CHANGELOG.md`.
 
-### Phase 2 — Hoàn tất Kubernetes labs và làm BlogApp local capstone
+#### Phase 2 — Hoàn tất Kubernetes labs và làm BlogApp local capstone
 
 Sau khi xác minh và merge các lab hiện tại, triển khai chính BlogApp lên Kubernetes local.
 
@@ -149,7 +158,7 @@ Capstone tối thiểu phải có:
 
 Phase này phải chứng minh migration gate của kiến trúc mục 4.3: Eureka và Config Server vẫn tắt, restart backend không làm hỏng routing, và thay đổi cấu hình tạo rollout đúng dự kiến.
 
-### Phase 3 — Xây CI đầy đủ và trusted release artifacts
+#### Phase 3 — Xây CI đầy đủ và trusted release artifacts
 
 Tạo pull-request workflow với JDK 17 và Node version được pin.
 
@@ -184,7 +193,7 @@ Trusted post-merge workflow phải:
 
 Không promote `latest`, không rebuild giữa các môi trường, và không dùng tag ở nơi yêu cầu digest.
 
-### Phase 4 — Helm và GitOps dev
+#### Phase 4 — Helm và GitOps dev
 
 - Tạo một BlogApp chart dùng chung hoặc shared service subchart.
 - Tạo values riêng cho dev, staging và prod.
@@ -203,7 +212,7 @@ Trước khi tạo repository hạ tầng/GitOps, xác nhận ranh giới ba rep
 - Infrastructure repo: Terraform, Ansible, versions và runbooks.
 - GitOps repo: platform, chart, environment config, releases, policies, dashboards và alerts.
 
-### Phase 5 — Provision AWS dev
+#### Phase 5 — Provision AWS dev
 
 Triển khai Terraform theo thứ tự:
 
@@ -218,7 +227,7 @@ Triển khai Terraform theo thứ tự:
 
 Bằng chứng nghiệm thu gồm reviewed plan, apply output, state location, inventory và security-group checks. Không mở SSH hoặc Kubernetes API trực tiếp ra Internet.
 
-### Phase 6 — Bootstrap kubeadm và dev platform
+#### Phase 6 — Bootstrap kubeadm và dev platform
 
 Dùng Ansible cho:
 
@@ -240,7 +249,7 @@ Acceptance tests:
 - Worker do ASG tạo tự join và trở thành Ready.
 - Scale-in drain node trước termination và tôn trọng PDB.
 
-### Phase 7 — Observability dev
+#### Phase 7 — Observability dev
 
 - Cài kube-prometheus-stack, Grafana, Loki, Tempo, Alloy, OTel Collector và external synthetic checks.
 - Thêm ServiceMonitor cùng management Service riêng.
@@ -256,7 +265,7 @@ Bằng chứng nghiệm thu:
 - Hiển thị RPS, error rate, latency, JVM, DB pool và release marker.
 - Lost scrape target và failed synthetic journey tạo alert.
 
-### Phase 8 — Staging tương đương prod
+#### Phase 8 — Staging tương đương prod
 
 - Dùng ba Availability Zones và ba control-plane nodes.
 - Promote đúng digest đã qua dev.
@@ -270,7 +279,7 @@ Bằng chứng nghiệm thu:
 
 Không gọi staging là production-like nếu topology và bằng chứng lỗi thực tế chưa đạt.
 
-### Phase 9 — Prod promotion và game day
+#### Phase 9 — Prod promotion và game day
 
 - Chỉ promote digest đã vượt staging.
 - Yêu cầu production GitOps review có audit.
@@ -280,34 +289,3 @@ Không gọi staging là production-like nếu topology và bằng chứng lỗi
 - Chứng minh credential dev không deploy được prod.
 - Chạy controlled failure exercises cho bad release, lost worker, backup restore và alert delivery.
 - Ghi RTO/RPO và SLO đo được; không báo mục tiêu thiết kế như kết quả đã đạt.
-
-## 5. Bằng chứng cần lưu cho mỗi phase
-
-Tùy phase, lưu các artifact sau:
-
-- Source commit SHA.
-- Tool/platform versions đã pin.
-- Exact verification commands và kết quả.
-- Test, coverage, lint và scan reports.
-- Terraform plan đã review.
-- Image digests, SBOM, provenance và signatures.
-- GitOps promotion pull requests.
-- Migration, load, rollback và restore reports.
-- Dashboard và alert-rule exports.
-- Bằng chứng alert firing/resolved.
-- Số liệu deployment frequency, lead time, failure rate và recovery time.
-
-Mỗi batch có ý nghĩa phải thêm một entry factual vào `docs/CHANGELOG.md`. Không đánh dấu test, deployment, môi trường hoặc acceptance criterion là hoàn thành nếu chưa có bằng chứng từ lần chạy thật.
-
-## 6. Checklist ngay tiếp theo
-
-- [ ] Thêm backend security và ownership tests.
-- [ ] Thêm MySQL Testcontainers và Flyway integration tests.
-- [ ] Thêm frontend component tests và bỏ `--passWithNoTests`.
-- [ ] Sửa frontend lint và Spring Security deprecation warnings.
-- [ ] Thêm Prometheus support cho gateway.
-- [ ] Chạy lại full local verification và negative security tests.
-- [ ] Xác minh Kubernetes Lab C–G trên local cluster.
-- [ ] Merge `feature/kubernetes-labs` sau khi đã ghi bằng chứng.
-- [ ] Xây BlogApp local Kubernetes capstone.
-- [ ] Triển khai complete PR CI gate.

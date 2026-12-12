@@ -5,7 +5,7 @@
 - Phase: application quality baseline cho backend.
 - Phạm vi: `userauthservice`, `postservice`, `commentservice`, `api-gateway-server` và CI gate tương ứng.
 - Trạng thái: baseline đã chạy được và quality gate hiện tại đã pass; một số case trong kế hoạch ban đầu vẫn còn thiếu và được liệt kê rõ tại mục 12.
-- Lần kiểm chứng gần nhất: 2026-09-20, bằng JDK 17 và MySQL 8.4 Testcontainers.
+- Ma trận gốc ngày 20/09 dùng JDK 17 và MySQL 8.4 Testcontainers. Đến 12/12, [changelog](CHANGELOG.md) ghi 44 Java test, gồm 12 test logger ở bốn module. [Main CI](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) đạt cả bốn job Verify. Số liệu coverage trong bảng cũ thuộc lần đo gốc.
 - Nguồn kiến trúc: mục 4, 6 và 17 của `Kien-truc-DevOps-BlogApp copy.md`.
 - Nhật ký bằng chứng ngắn: `CHANGELOG.md`.
 

@@ -2,6 +2,14 @@
 
 A Java microservices blog application with a React frontend, Spring Cloud Gateway, and three Spring Boot business services. Runtime discovery uses platform DNS and configuration comes from environment/secret injection; Eureka and Spring Cloud Config are no longer runtime dependencies.
 
+## Dev deployment · 2026-12-12
+
+[Release run 48857934698](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) passed all 18 jobs on `e947c8b`. The [dev release file](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml) pins five application images and three Flyway images by digest. [Infrastructure](https://github.com/Vinh5905/blog-infra/blob/main/docs/tien-do-dev.md) and [GitOps](https://github.com/Vinh5905/blog-gitops) have separate release histories.
+
+- The four Java services expose metrics and run with the OpenTelemetry Java Agent on dev. Grafana correlates Loki logs and Tempo traces by trace ID.
+- [Blue-Green checks](https://github.com/Vinh5905/blog-gitops/blob/main/docs/bluegreen-analysis.md) cover all four Java services. The gateway also uses [HPA](https://github.com/Vinh5905/blog-gitops/blob/main/docs/gateway-hpa-bluegreen.md). The HTTPS smoke test passed after the [worker scale-in](https://github.com/Vinh5905/blog-gitops/blob/main/docs/cluster-autoscaler.md).
+- See [handoff and open work](docs/NEXT-STEPS.md) for recovery tests and acceptance limits.
+
 ## Architecture
 <img src="images/architecture.png" alt="Architecture]" width="600" height="500">
 
@@ -75,7 +83,7 @@ A Java microservices blog application with a React frontend, Spring Cloud Gatewa
 ## Database
 
 - The application was developed using MySQL 8.4.0.
-- Flyway is used to ensure that your database schema is automatically created and managed over time.
+- On dev, three dedicated Flyway images run as PreSync Jobs. Verify migration history separately from application readiness.
 
 ## Tech Stack
 

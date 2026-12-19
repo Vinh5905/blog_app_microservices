@@ -1,6 +1,12 @@
-# BlogApp — Bàn giao dev ngày 12/12/2026
+# BlogApp · Bàn giao dev ngày 19/12/2026
 
-**Mốc đã đối chiếu:** source [PR #21](https://github.com/Vinh5905/blog_app_microservices/pull/21) `e947c8b`, infra [PR #16](https://github.com/Vinh5905/blog-infra/pull/16) `a4fdff3`, GitOps [PR #51](https://github.com/Vinh5905/blog-gitops/pull/51) `bbad434`. Đây là ba lịch sử Git độc lập. Dùng [CHANGELOG](CHANGELOG.md) để tra từng lần kiểm chứng.
+Để chuẩn bị demo, đi từ [luồng nghiệp vụ](business-flow.md) tới [runbook phát hành](https://github.com/Vinh5905/blog-gitops/blob/main/docs/release-dev.md).
+
+[Frontend #23](https://github.com/Vinh5905/blog_app_microservices/pull/23) `1d2a953` cập nhật cache Nginx. Bốn service Java và ba image Flyway giữ nguồn `e947c8b`. Kiểm digest thực tế trong [release values tại GitOps #83](https://github.com/Vinh5905/blog-gitops/blob/ee24e97/environments/dev/release-values.yaml). [Infra #32](https://github.com/Vinh5905/blog-infra/pull/32) `de1460f` ghi nhận cấu hình edge.
+
+Mở [BlogApp](https://blogapp-dev.todicode.tech) và dùng API cùng origin. Host web cũ đã gỡ. [Webhook](https://github.com/Vinh5905/blog-gitops/blob/main/docs/github-webhook-dev.md) nhận push của repo GitOps. PR tài liệu không thay đổi Pod template.
+
+Các số liệu CI cũ trong bảng dưới đây được giữ để truy vết lần kiểm thử tương ứng.
 
 ## 1. Từ source tới dev
 
@@ -22,27 +28,22 @@
 
 ## 2. Kiểm tra sau release
 
-Từ repo nguồn trên Git Bash, chạy khi dev đang bật. Script tạo hai tài khoản thử và dọn bài viết, bình luận. Chỉ dùng endpoint dev được phép.
+Chạy từ gốc repo nguồn trong Bash trên Linux/WSL khi dev đang bật. Đọc [script](../scripts/smoke-test.sh) trước khi chạy. Script tạo hai tài khoản và ghi dữ liệu. Nếu chạy hết, script dọn bài và bình luận, vẫn để lại tài khoản. Dùng môi trường thử được phép. Trên Windows đã gặp curl 43 giữa chừng. Kiểm tra dữ liệu còn lại trước khi thử lại.
 
 ~~~bash
 (
   unset MSYS_NO_PATHCONV MSYS2_ARG_CONV_EXCL
-  BLOG_URL=https://dev.blogapp.todicode.tech bash scripts/smoke-test.sh
+  BLOG_URL=https://blogapp-dev.todicode.tech bash scripts/smoke-test.sh
 )
 ~~~
 
 Lần sau scale-in đạt exit 0, gồm JWT sai trả 401 và kiểm tra chủ sở hữu trả 403. Đây là smoke của active. Muốn xác nhận Green phải kiểm tra selector và endpoint của preview. Xem [troubleshooting](https://github.com/Vinh5905/blog-gitops/blob/main/docs/troubleshooting/README.md).
 
-## 3. Ưu tiên tiếp theo
+## 3. Việc còn mở
 
-1. **Khôi phục dev.** Theo [kế hoạch infra](https://github.com/Vinh5905/blog-infra/blob/main/docs/04-nghiem-thu-va-van-hanh.md), kiểm tra RDS ở đích riêng, đối chiếu lịch sử Flyway, dữ liệu và luồng nghiệp vụ trên bản thử. Không dùng URL dev đang hoạt động làm bằng chứng cho bản restore. Kiểm riêng etcd, state và khóa giải mã. Ghi RPO/RTO thực đo.
-2. **Chất lượng release.** Rà lại hai finding npm mức moderate đã ghi nhận trong lần verify gần nhất. Xem xét quét sớm cả ba image migration trên PR. Run thành công chưa chứng minh retry Cosign đã phải chạy trên GitHub.
-3. **GitOps Automation.** Đối chiếu PR cập nhật digest với webhook, refresh và sync. Kiểm tra polling và self-heal. Giữ bước promote Green thủ công.
-4. **Dashboard và Zero Trust.** Argo CD, Grafana và Rollouts dự kiến truy cập qua Access/Tunnel. Quyền quản trị tách khỏi JWT của người dùng BlogApp.
-5. **Cloudflare Security.** Kiểm thử HTTPS cùng origin, JWT, ownership, đăng nhập và webhook sau khi bật proxy, WAF và rate limit. Nếu cần Turnstile, lập thay đổi riêng cho frontend và xác minh phía server.
-6. **Nghiệm thu tổng hợp.** Đối chiếu tải, HPA, Pending, cấp worker và giảm tải với kết quả DR và kiểm tra bảo mật. Chưa nghiệm thu staging hoặc prod.
-
-Thứ tự chính thức và trách nhiệm từng repo nằm trong [kế hoạch dev](https://github.com/Vinh5905/blog-infra/blob/main/docs/ke-hoach-hoan-thien-dev.md). Đây là công việc dự kiến, chưa có bằng chứng triển khai Cloudflare.
+1. Chạy lại [k6](https://github.com/Vinh5905/blog-gitops/blob/main/docs/k6-dev-baseline.md) qua proxy. Lưu p95 theo endpoint, CPU, replica và lý do Pending nếu có.
+2. Rà lại finding npm ở mốc trước trên lockfile hiện hành. Kiểm tra phạm vi quét ba image migration và bằng chứng ký image cho lần release mới.
+3. Diễn tập source → GitOps → Green → Promote hoặc Abort. Đối chiếu trace, log và HTTPS sau cutover. [Phiếu bước 11](https://github.com/Vinh5905/blog-infra/blob/main/docs/final-acceptance-dev.md) có tiêu chí, bao gồm tổng hợp DR và chi phí. Chưa nghiệm thu staging hoặc production.
 
 ## 4. Bằng chứng cần lưu cho mỗi phase
 

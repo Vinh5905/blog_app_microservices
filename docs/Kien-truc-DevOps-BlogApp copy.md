@@ -1,5 +1,7 @@
 Kiến trúc DevOps cho BlogApp Java Microservices
 
+> **19/12/2026** · Xem [luồng đang chạy](../README.md) và [bàn giao](NEXT-STEPS.md). Các mục 4, 6 và 17 lưu đánh giá, yêu cầu và kịch bản thiết kế ban đầu. Phạm vi đã nghiệm thu là dev trên kubeadm, dùng Vite, DNS nội bộ, Cloudflare và Argo Rollouts.
+
 > **Đối chiếu 12/12/2026.** [Bàn giao hiện tại](NEXT-STEPS.md) ghi rõ phần đã chạy trên dev. Mục 4 là audit ban đầu, mục 6 là yêu cầu thiết kế và mục 17 là tiêu chí nghiệm thu. Dev đã bỏ Eureka/Config Server, dùng DNS và biến môi trường, chạy CI, GitOps, observability và autoscaling. Cấu hình HA, staging và prod trong sơ đồ vẫn là mục tiêu. Giới hạn Gateway dev thực tế là 1–2 replica với CPU 60%.
 
 Tài liệu thiết kế và hướng dẫn triển khai đồ án trên AWS EC2 với Kubernetes tự quản lý

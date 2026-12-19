@@ -1,5 +1,17 @@
 # Source remediation history
 
+## 2026-12-19 — Application handover guides
+
+- Changed: documented ten endpoints, authentication, business flows, database ownership and local debugging. Updated contributor guidance.
+- Verified: compared controller mappings, request validators, Compose and Flyway migrations. Ran `git diff --check`.
+- Pending: local runtime and live acceptance were outside this documentation review.
+
+## 2026-12-19 — Dev handoff
+
+- [PR #23](https://github.com/Vinh5905/blog_app_microservices/pull/23) changed frontend caching. [GitOps release](https://github.com/Vinh5905/blog-gitops/blob/ee24e97/environments/dev/release-values.yaml) selected only the frontend digest from the new source revision.
+- [Edge checks](https://github.com/Vinh5905/blog-infra/blob/main/docs/cloudflare-security-dev.md) covered asset caching, headers and authenticated CRUD using a Python smoke test. The Windows Bash run stopped with curl 43.
+- [GitOps #83](https://github.com/Vinh5905/blog-gitops/pull/83) verified refresh without a new rollout. This documentation update does not publish images or change runtime settings.
+
 ## 2026-12-12 — Prepare teammate handoff
 
 - Changed: expanded AGENTS.md with local prerequisites, verification, release ownership across repositories and pending recovery work.

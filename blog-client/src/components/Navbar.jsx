@@ -20,8 +20,10 @@ export default function Navbar() {
             <button
               className="text"
               onClick={() => {
-                logout();
-                navigate('/');
+                React.startTransition(() => {
+                  logout();
+                  navigate('/', { replace: true });
+                });
               }}
             >
               Log out

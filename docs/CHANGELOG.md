@@ -1,5 +1,11 @@
 # Source remediation history
 
+## 2026-12-20 — Original Compose build verified (02:11 ICT)
+- Changed: recorded local verification of b1de04b. No source, Dockerfile, TLS, volume or deployment configuration changes.
+- Verified: the first retry of `docker compose up --build -d` passed dependency:go-offline but hit DNS and routing errors fetching Surefire and JUnit. Ran `docker compose build` separately for commentservice, postservice, userauthservice and api-gateway-server, then `docker compose up --build -d` succeeded using the original Dockerfiles and cached build layers.
+- Verified: Compose retained the previous frontend container, so ran `docker compose up -d --no-build --no-deps --force-recreate --wait blog-client`. Compared `docker inspect` container Image against `docker image inspect` Id for all five app services. All matched. `docker compose ps` showed six healthy containers. `BLOG_URL=http://localhost:3000 bash scripts/smoke-test.sh` passed before and after frontend recreation, including JWT rejection, ownership and test content cleanup.
+- Pending: none for local Compose acceptance.
+
 ## 2026-12-20 — Local journal acceptance on dev
 - Changed: completed the existing journal, article lookup and seed work. Synchronized account changes across tabs and grouped logout with navigation so leaving a protected article returns to the guest cover.
 - Verified: `PYTHON=python bash scripts/verify.sh` (Python 3.15, JDK 17, Node 22.24) passed policy, four independent Maven builds with integration tests, React tests and Vite build. `node scripts/demo-data.test.mjs` passed 5 tests.

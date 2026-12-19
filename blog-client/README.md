@@ -21,3 +21,16 @@ JSX files use `.jsx`. `index.html` is the Vite entry point; static assets are in
 `public/`. The migration from CRA removes its old dependency tree. Frontend tests
 and build are required by the release job; the separate frontend Sonar workflow
 is still a baseline analysis, not a coverage gate.
+
+## Dev delivery and cache checks
+
+[Dev](https://blogapp-dev.todicode.tech) uses the same origin for the UI and `/api/`. Keep API URLs relative. Cloudflare serves the public hostname. [Nginx](nginx.conf) listens on port 8080 inside the container.
+
+| Request | Nginx behavior | Verification |
+|---|---|---|
+| `/index.html` and SPA fallback | `no-cache, must-revalidate` | Reload after promotion and check the referenced bundle name. |
+| Existing `/assets/` file | `public, max-age=2592000, immutable` | Vite must fingerprint it. Compare the filename and response headers. |
+| Missing asset | 404 with `no-store` | A missing bundle must not return the HTML shell. |
+| `/health` | 200 with `ok` | Checks the web server only. Test API behavior separately. |
+
+In DevTools, inspect a network response before comparing memory or disk cache. A Cloudflare purge does not clear browser cache. Direct GETs to login and signup can receive an edge challenge. See [edge acceptance](https://github.com/Vinh5905/blog-infra/blob/main/docs/cloudflare-security-dev.md).

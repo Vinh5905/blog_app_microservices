@@ -2,16 +2,33 @@
 
 A Java microservices blog application with a React frontend, Spring Cloud Gateway, and three Spring Boot business services. Runtime discovery uses platform DNS and configuration comes from environment/secret injection; Eureka and Spring Cloud Config are no longer runtime dependencies.
 
-## Dev deployment · 2026-12-12
+## Dev deployment · 2026-12-19
 
-[Release run 48857934698](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) passed all 18 jobs on `e947c8b`. The [dev release file](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml) pins five application images and three Flyway images by digest. [Infrastructure](https://github.com/Vinh5905/blog-infra/blob/main/docs/tien-do-dev.md) and [GitOps](https://github.com/Vinh5905/blog-gitops) have separate release histories.
+[Open BlogApp](https://blogapp-dev.todicode.tech) · [Handoff](docs/NEXT-STEPS.md) · [Documentation](docs/README.md) · [Final acceptance](https://github.com/Vinh5905/blog-infra/blob/main/docs/final-acceptance-dev.md)
 
-- The four Java services expose metrics and run with the OpenTelemetry Java Agent on dev. Grafana correlates Loki logs and Tempo traces by trace ID.
-- [Blue-Green checks](https://github.com/Vinh5905/blog-gitops/blob/main/docs/bluegreen-analysis.md) cover all four Java services. The gateway also uses [HPA](https://github.com/Vinh5905/blog-gitops/blob/main/docs/gateway-hpa-bluegreen.md). The HTTPS smoke test passed after the [worker scale-in](https://github.com/Vinh5905/blog-gitops/blob/main/docs/cluster-autoscaler.md).
-- See [handoff and open work](docs/NEXT-STEPS.md) for recovery tests and acceptance limits.
+| Artifact | Source revision | Evidence |
+|---|---|---|
+| React client and Nginx | `1d2a953` | [Frontend release run](https://github.com/Vinh5905/blog_app_microservices/actions/runs/50440417796) and [cache policy](blog-client/README.md) |
+| Four Java services and three Flyway images | `e947c8b` | [CI run](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) and [pinned images](https://github.com/Vinh5905/blog-gitops/blob/ee24e97/environments/dev/release-values.yaml) |
+
+Source CI publishes images. A separate GitOps PR selects the digests. [GitHub Webhook](https://github.com/Vinh5905/blog-gitops/blob/main/docs/github-webhook-dev.md) triggers a refresh in Argo CD. A changed Pod template starts a rollout. Check [preview and analysis](https://github.com/Vinh5905/blog-gitops/blob/main/docs/bluegreen-analysis.md) before manual promotion.
 
 ## Architecture
-<img src="images/architecture.png" alt="Architecture]" width="600" height="500">
+
+~~~mermaid
+flowchart LR
+  Browser --> CF[Cloudflare] --> ALB --> Traefik
+  Traefik -->|Web| UI[React and Nginx]
+  Traefik -->|/api| GW[Spring Cloud Gateway]
+  GW --> Auth[UserAuth]
+  GW --> Post[Post]
+  GW --> Comments[Comment]
+  Auth --> U[(userdb)]
+  Post --> P[(postdb)]
+  Comments --> C[(commentdb)]
+~~~
+
+Dev uses three logical databases on one RDS MySQL instance. In local Compose, Nginx proxies API calls directly to the gateway. See [infrastructure and access paths](https://github.com/Vinh5905/blog-infra) for the Kubernetes deployment.
 
 ## Features
 
@@ -111,5 +128,5 @@ Open <http://localhost:3000>. Only the frontend is published; it forwards `/api`
 
 ## Verification
 
-Run `./scripts/verify.sh` for clean independent backend tests and the frontend test/build. See `AGENTS.md` and `docs/CHANGELOG.md` before continuing implementation.
+For live dev smoke tests, read [the test data and cleanup notes](docs/NEXT-STEPS.md) first. Run `./scripts/verify.sh` for clean independent backend tests and the frontend test/build. See `AGENTS.md` and `docs/CHANGELOG.md` before continuing implementation.
 

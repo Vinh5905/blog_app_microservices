@@ -1,5 +1,9 @@
 # AGENTS.md — blog_app_microservices
 
+**Mốc đối chiếu 19/12/2026** · Source `1d2a953`, GitOps `ee24e97`, infra `de1460f`. Kiểm lại HEAD, môi trường và quyền trước thao tác. Giữ nguyên thay đổi chưa bàn giao. Dùng nhánh theo mục đích như `docs/...`, `feat/...`, `fix/...` hoặc `test/...`. Không đưa bí mật vào log, tài liệu hay ảnh demo.
+
+[Nghiệp vụ](docs/business-flow.md) · [API](docs/api.md) · [ERD](docs/database.md) · [JWT và quyền sở hữu](docs/authentication.md) · [Chạy và debug local](docs/local-development.md)
+
 Hướng dẫn bàn giao cho teammate và coding agent. Repo này sở hữu code ứng dụng, migration, kiểm thử, build và phát hành image. Chạy lệnh từ repo root, trừ khi ghi rõ module.
 
 ## Đọc trước
@@ -54,11 +58,11 @@ Nếu chưa healthy, xem log service liên quan, che thông tin nhạy cảm. Kh
 - [blog-gitops](https://github.com/Vinh5905/blog-gitops) nhận digest, quản lý Helm, PreSync, Analysis, Rollouts, dashboard và HPA. Kiểm PR release khớp source SHA và đủ tám image trước khi kết luận. Main xanh chưa chứng minh Green đã nhận traffic.
 - [blog-infra](https://github.com/Vinh5905/blog-infra) quản lý Terraform, Ansible, AWS, worker và bootstrap Argo CD. Nếu chỉ sửa app, không thay đổi hạ tầng để làm test xanh.
 
-## Mốc tiếp quản 12/12/2026
+## Bàn giao phát hành
 
-Source #21 `e947c8b` có [18 job thành công](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698). GitOps #51 `bbad434` và infra #16 `a4fdff3` là hai mốc độc lập. Smoke dev sau khi giảm từ ba xuống hai worker đã đạt. Đây là lịch sử, không phải kiểm tra live.
+Frontend tại #23 dùng nguồn `1d2a953`. Bốn service Java và ba image Flyway tại mốc này giữ `e947c8b`. Đối chiếu từng digest với [release values](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml). Khi đổi controller, cập nhật docs/api.md và ca smoke tương ứng. Khi đổi migration, cập nhật ERD và kiểm tương thích hai revision.
 
-Theo [kế hoạch dev](https://github.com/Vinh5905/blog-infra/blob/main/docs/ke-hoach-hoan-thien-dev.md), việc gần nhất của phía app là chuẩn bị dữ liệu mốc, đối chiếu Flyway và smoke trên đích phục hồi cô lập. Tiếp theo hỗ trợ kiểm GitOps, dashboard qua Zero Trust, hồi quy HTTPS sau Cloudflare và demo tổng hợp. Rà lại dependency frontend và phạm vi scan migration trên PR. Chưa có bằng chứng restore hoặc triển khai Cloudflare.
+Dùng [bước 11](https://github.com/Vinh5905/blog-infra/blob/main/docs/final-acceptance-dev.md) để ghi kết quả thực đo. Phân biệt chạy Compose local với demo dev tại `https://blogapp-dev.todicode.tech`. Không dùng user thật để tạo dữ liệu thử.
 
 ## Ghi nhật ký bàn giao
 

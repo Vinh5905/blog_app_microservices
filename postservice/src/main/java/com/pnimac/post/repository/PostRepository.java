@@ -10,7 +10,7 @@ import com.pnimac.post.model.Post;
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
 
-	List<Post> findAllByOrderByCreatedAtDesc();
+	List<Post> findAllByOrderByCreatedAtDescIdDesc();
 
     List<Post> findByUsername(String username);
 }

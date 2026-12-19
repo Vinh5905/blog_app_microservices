@@ -47,6 +47,10 @@ POST_RESPONSE=$(curl --fail --silent --show-error \
   "${BLOG_URL}/api/post/createPost")
 POST_ID=$(printf '%s' "${POST_RESPONSE}" | sed -E 's/.*"id":([0-9]+).*/\1/')
 test -n "${POST_ID}"
+DETAIL="${BLOG_URL}/api/post/getPost/${POST_ID}"
+curl -fsS -H "Authorization: Bearer ${OTHER_TOKEN}" "$DETAIL" | grep -q 'Smoke test'
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$DETAIL")" = 401
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid' "$DETAIL")" = 401
 curl --fail --silent --show-error \
   -H "Authorization: Bearer ${TOKEN}" \
   "${BLOG_URL}/api/post/getAllPosts" | grep -q 'Smoke test'
@@ -90,5 +94,6 @@ curl --fail --silent --show-error -X DELETE \
 curl --fail --silent --show-error -X DELETE \
   -H "Authorization: Bearer ${TOKEN}" \
   "${BLOG_URL}/api/post/deletePost/${POST_ID}" >/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN}" "$DETAIL")" = 404
 
 echo "Smoke test passed: same-origin flow, malformed JWT handling and ownership rules."

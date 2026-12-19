@@ -42,6 +42,11 @@ public class PostController {
         return postDTOs;
     }
 
+    @GetMapping("/getPost/{postId}")
+    public PostDTO getPost(@PathVariable Long postId) {
+        return PostDTO.fromEntity(postService.getPost(postId));
+    }
+
     @PostMapping("/createPost")
     public ResponseEntity<PostDTO> createPost(@Valid @RequestBody PostRequest postRequest, Authentication authentication) {
     	Post post = new Post();

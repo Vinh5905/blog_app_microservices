@@ -8,7 +8,8 @@ Dùng đường dẫn tương đối từ origin của web. Gửi JSON với `Co
 | POST | `/api/auth/login` | username, password | 200 token, username |
 | GET | `/api/auth/user` | Danh tính phiên | 200 UserDTO |
 | POST | `/api/auth/logout` | Không cần body | 204 |
-| GET | `/api/post/getAllPosts` | Không tham số | 200 mảng PostDTO |
+| GET | `/api/post/getAllPosts` | Không tham số | 200 mảng PostDTO, giảm dần theo createdAt rồi id |
+| GET | `/api/post/getPost/{postId}` | ID bài, cần JWT | 200 PostDTO, 401 nếu thiếu hoặc sai JWT, 404 RESOURCE_NOT_FOUND nếu không có bài |
 | POST | `/api/post/createPost` | title, body | 201 PostDTO |
 | DELETE | `/api/post/deletePost/{postId}` | ID bài của mình | 204 |
 | GET | `/api/comment/getComments/{postId}` | ID bài | 200 mảng CommentDTO, mới trước |

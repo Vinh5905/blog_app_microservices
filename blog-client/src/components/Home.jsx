@@ -1,90 +1,52 @@
-import React, { useState, useEffect } from "react";
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import PostList from './PostList';
-import CreatePost from './CreatePost';
-import createPostService from '../api/postService';
-import blogImage from "../images/welcomepic.png";
 
-function Home() {
-  const { authenticated, username, getAuthToken } = useAuth();
-  const [posts, setPosts] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const postService = createPostService(getAuthToken);
-
-  const fetchPosts = async () => {
-    setIsLoading(true);
-    try {
-      const fetchedPosts = await postService.getAllPosts();
-      setPosts(fetchedPosts);
-    } catch (error) {
-      console.error('Failed to fetch posts:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (authenticated) {
-      fetchPosts();
-    }
-  }, [authenticated]);
-
-  const handlePostCreated = async (newPost) => {
-    try {
-      await postService.createPost(newPost);
-      await fetchPosts();
-    } catch (error) {
-      console.error('Failed to create post:', error);
-    }
-  };
-
-  const handlePostDeleted = async (postId) => {
-    try {
-      await postService.deletePost(postId);
-      await fetchPosts();
-    } catch (error) {
-      console.error('Failed to delete post:', error);
-    }
-  };
-
-  const handleCommentAdded = async () => {
-    await fetchPosts(); // Reload posts to reflect new comment count, if applicable
-  };
-
+export default function Home() {
+  if (useAuth().authenticated) return <PostList />;
   return (
-    <div className="container mt-5">
-      {!authenticated ? (
-        <div className="row justify-content-center">
-          <div className="col-md-8">
-            <div className="card">
-              <div className="card-body text-center">
-                <img
-                  src={blogImage}
-                  className="img-fluid rounded"
-                  alt="Welcome to our blog"
-                  style={{ maxWidth: '100%', height: 'auto', maxHeight: '300px' }}
-                />
-              </div>
-            </div>
-          </div>
+    <section className="cover">
+      <div>
+        <small>BlogApp / Engineering journal</small>
+        <h1>
+          Behind
+          <br />
+          the <em>build.</em>
+        </h1>
+        <p>
+          Read the decisions behind the code, from a stubborn query to a smoother release. Share
+          what worked in your own projects.
+        </p>
+        <div className="row">
+          <Link className="button" to="/signup">
+            Create account →
+          </Link>
+          <Link to="/login">Log in to read</Link>
         </div>
-      ) : (
-        <div>
-          <CreatePost onPostCreated={handlePostCreated} />
-          {isLoading ? (
-            <p>Loading posts...</p>
-          ) : (
-            <PostList 
-              posts={posts} 
-              onPostDeleted={handlePostDeleted}
-              onCommentAdded={handleCommentAdded}
-            />
-          )}
-        </div>
-      )}
-    </div>
+      </div>
+      <svg viewBox="0 0 360 360" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+            <circle cx="4" cy="4" r="1.5" fill="#9991ca" />
+          </pattern>
+        </defs>
+        <rect width="360" height="360" fill="url(#dots)" />
+        <g stroke="#201c42" strokeWidth="4" strokeLinejoin="round">
+          <circle cx="273" cy="85" r="58" fill="#ff774a" />
+          {[110, 55, 0].map((y, i) => (
+            <g key={y} transform={'translate(0 ' + y + ')'}>
+              <path d="M28 128l152-76 152 76v18l-152 76-152-76Z" fill="#201c42" />
+              <path d="M28 128l152-76 152 76-152 76Z" fill={['#ffbd47', '#47dac0', '#9682ff'][i]} />
+            </g>
+          ))}
+          <path
+            d="M144 109l-38 19 38 19m72-38 38 19-38 19m-17-52-38 66"
+            fill="none"
+            strokeWidth="10"
+          />
+        </g>
+      </svg>
+    </section>
   );
 }
-
-export default Home;

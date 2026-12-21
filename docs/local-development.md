@@ -1,5 +1,20 @@
 # Chạy và debug trên máy phát triển
 
+## Seed thủ công cho giao diện
+
+Sau khi hoàn thành các bước khởi động bên dưới, kiểm tra `docker compose ps` có đủ sáu container healthy. Dùng Docker context local mặc định hoặc Docker Desktop, Node 22.12+ dòng 22 và Git Bash tại gốc repo.
+
+~~~bash
+read -rs -p 'Demo password: ' BLOG_DEMO_PASSWORD
+export BLOG_DEMO_PASSWORD
+node scripts/seed-local.mjs
+unset BLOG_DEMO_PASSWORD
+~~~
+
+Dùng mật khẩu riêng cho local gồm 8–72 ký tự ASCII. Đăng nhập tại [BlogApp local](http://localhost:3000/login) với mật khẩu vừa nhập và một trong các tên `linhdev`, `minhsql`, `thaoops`, `khoaui`, `anbuild`. Dùng lại cùng mật khẩu cho các lần seed sau.
+
+Script kiểm tra Docker socket, trạng thái Compose, cổng web, URL gateway và MySQL trước khi gọi API ở 127.0.0.1:3000. Bộ mẫu có 5 tài khoản, 15 bài và 8 bình luận. Chạy tuần tự, tránh mở hai lần đồng thời. Script kiểm tra tài khoản bằng đăng nhập và email, đối chiếu bài bằng tác giả và tiêu đề, đối chiếu bình luận bằng bài, tác giả và nội dung. Nếu bài trùng tên nhưng khác nội dung, script dừng để giữ dữ liệu cũ. Có thể chạy lại sau khi bị gián đoạn. Lệnh `node scripts/demo-data.test.mjs` kiểm tra hai lượt bằng dữ liệu trong bộ nhớ.
+
 Chạy Bash ở gốc repo với Docker Compose v2. Kiểm thử ngoài container cần JDK 17, Node 22.12+ dòng 22, npm, Python 3 và Docker cho Testcontainers.
 
 ~~~bash

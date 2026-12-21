@@ -1,5 +1,28 @@
 # Source remediation history
 
+## 2026-12-20 — Original Compose build verified (02:11 ICT)
+- Changed: recorded local verification of b1de04b. No source, Dockerfile, TLS, volume or deployment configuration changes.
+- Verified: the first retry of `docker compose up --build -d` passed dependency:go-offline but hit DNS and routing errors fetching Surefire and JUnit. Ran `docker compose build` separately for commentservice, postservice, userauthservice and api-gateway-server, then `docker compose up --build -d` succeeded using the original Dockerfiles and cached build layers.
+- Verified: Compose retained the previous frontend container, so ran `docker compose up -d --no-build --no-deps --force-recreate --wait blog-client`. Compared `docker inspect` container Image against `docker image inspect` Id for all five app services. All matched. `docker compose ps` showed six healthy containers. `BLOG_URL=http://localhost:3000 bash scripts/smoke-test.sh` passed before and after frontend recreation, including JWT rejection, ownership and test content cleanup.
+- Pending: none for local Compose acceptance.
+
+## 2026-12-20 — Local journal acceptance on dev
+- Changed: completed the existing journal, article lookup and seed work. Synchronized account changes across tabs and grouped logout with navigation so leaving a protected article returns to the guest cover.
+- Verified: `PYTHON=python bash scripts/verify.sh` (Python 3.15, JDK 17, Node 22.24) passed policy, four independent Maven builds with integration tests, React tests and Vite build. `node scripts/demo-data.test.mjs` passed 5 tests.
+- Local build: `docker compose up --build -d` failed during dependency:go-offline (Google Maven mirror TLS handshake). Used `docker compose build blog-client` and, per Java module, piped its Dockerfile with only the JDK build stage replaced by FROM scratch AS build and COPY *-SNAPSHOT.jar /workspace/app.jar into `docker build -t "blogapp-$s" -f - "$s/target"`. Kept the checked-in JRE stage and checksum-pinned agent. `docker compose up --no-build -d --wait --wait-timeout 420` passed. Rebuilt the logout fix with `docker compose up -d --build --no-deps --wait blog-client`. All six services healthy.
+- Verified: `BLOG_URL=http://localhost:3000 bash scripts/smoke-test.sh` passed including 401, 403 and 404. Two runs of `node scripts/seed-local.mjs` created 5/15/8 then 0/0/0 accounts/posts/comments. Temporary Edge checks (`node .cache/check.cjs`, `node .cache/extra.cjs`) passed at 1366, 768 and 375 px for guest/list/article layouts, with registration, login, reload, protected redirect, publishing, comments, owner controls, keyboard focus, filtering and simulated 500/401 recovery. Removed QA posts and comments. Test accounts remain local.
+- Pending: standard Docker build through the configured Maven mirror remains unverified. No deployment or schema change.
+
+## 2026-12-20 — Seed recovery tests
+- Changed: simulated lost responses after successful signup, article creation and comment creation. Added a conflict case for locally edited articles.
+- Verified: `node scripts/demo-data.test.mjs` passed all five in-memory tests. `docker compose config --quiet` and `git diff --check` passed.
+- Pending: live checks and dev push remain blocked. `git fetch origin` could not write FETCH_HEAD, GitHub and npm DNS failed, `docker info` was denied and Git Bash could not start.
+
+## 2026-12-20 — Engineering journal and local fixtures
+- Changed: React guest cover, author filter, protected article URLs, drafts and inline discussion. Added authenticated post lookup, deterministic timestamp ties, integration and UI cases, smoke assertions and manual local seed. Existing MySQL schema and deployment files remain unchanged.
+- Verified: `docker compose config --quiet`, `node --check scripts/seed-local.mjs`, `node scripts/demo-data.test.mjs` and `git diff --check` passed. In-memory seed created 5 users, 15 posts and 8 comments on the first run and zero rows on the second. Static TypeScript parser and relative import checks passed for 23 JS/JSX files.
+- Pending: `PYTHON=python3 bash scripts/verify.sh` and `BLOG_URL=http://localhost:3000 bash scripts/smoke-test.sh` blocked at Git Bash startup (0xC0000022). Node 24 installed instead of 22. `npm.cmd ci --prefix blog-client --no-audit --fetch-retries=1` failed DNS resolution and offline cache was incomplete. Vitest and Vite unavailable. `docker compose up --build -d`, `docker compose ps` and `node scripts/seed-local.mjs` blocked by Docker engine access. Browser refused connection on port 3000. No live seed, browser flows or runtime ownership checks verified. Git metadata read-only and GitHub DNS unavailable. No dev branch, commit or push verified.
+
 ## 2026-12-19 — Application handover guides
 
 - Changed: documented ten endpoints, authentication, business flows, database ownership and local debugging. Updated contributor guidance.

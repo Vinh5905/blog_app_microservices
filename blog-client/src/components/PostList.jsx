@@ -1,51 +1,77 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import createPostService from '../api/postService';
 import { useAuth } from '../hooks/useAuth';
-import AddComment from './AddComment';
-import ViewComments from './ViewComments';
+import useResource from '../hooks/useResource';
 
-const PostList = ({ posts, onPostDeleted, onCommentAdded }) => {
-  const { username } = useAuth();
-  const [activeCommentPost, setActiveCommentPost] = useState(null);
-  const [viewingComments, setViewingComments] = useState(null);
-
-  const handleDelete = async (postId) => {
-    try {
-      await onPostDeleted(postId);
-    } catch (error) {
-      console.error('Failed to delete post:', error);
-    }
-  };
-
+const dates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export function Meta({ item }) {
   return (
-    <div>
-      <h2>Recent Posts</h2>
-      {posts.map(post => (
-        <div key={post.id} className="card mb-3">
-          <div className="card-body">
-            <h5 className="card-title">
-              <i className="bi bi-file-text me-2 text-primary"></i>
-              {post.title}
-            </h5>
-            <p className="card-text">{post.content}</p>
-            <p className="card-text">
-              <small className="text-muted">Posted by {post.username} on {new Date(post.createdAt).toLocaleDateString()}</small>
-            </p>
-            {username === post.username && (
-              <button onClick={() => handleDelete(post.id)} className="btn btn-danger me-2">Delete</button>
-            )}
-            <button onClick={() => setActiveCommentPost(post.id)} className="btn btn-primary me-2">Add Comment</button>
-            <button onClick={() => setViewingComments(post.id)} className="btn btn-secondary">View Comments</button>
-            {activeCommentPost === post.id && (
-              <AddComment postId={post.id} onCommentAdded={onCommentAdded} onClose={() => setActiveCommentPost(null)} />
-            )}
-            {viewingComments === post.id && (
-              <ViewComments postId={post.id} onClose={() => setViewingComments(null)} />
-            )}
-          </div>
-        </div>
-      ))}
+    <div className="meta">
+      <strong>@{item.username}</strong>
+      {item.createdAt && (
+        <time dateTime={new Date(item.createdAt).toISOString()}>
+          {dates.format(new Date(item.createdAt))}
+        </time>
+      )}
     </div>
   );
-};
+}
 
-export default PostList;
+export function excerpt(content) {
+  const words = Array.from(content.replace(/^## /gm, '').replace(/\s+/g, ' ').trim());
+  return words.length > 195 ? words.slice(0, 195).join('') + '…' : words.join('');
+}
+
+export default function PostList() {
+  const { getAuthToken } = useAuth();
+  const load = React.useMemo(() => createPostService(getAuthToken).getAllPosts, [getAuthToken]);
+  const { data, error, retry } = useResource(load);
+  const [author, filter] = useState('');
+  if (error)
+    return (
+      <p role="alert">
+        Could not load posts. <button onClick={retry}>Retry</button>
+      </p>
+    );
+  if (!data) return <p role="status">Loading posts…</p>;
+  const posts = data.filter((p) => !author || p.username === author);
+  return (
+    <>
+      <small>Engineering journal</small>
+      <div className="heading">
+        <h1>
+          Latest posts<em>.</em>
+        </h1>
+        <select
+          aria-label="Filter by author"
+          value={author}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All authors</option>
+          {[...new Set(data.map((p) => p.username))].sort().map((name) => (
+            <option key={name} value={name}>
+              @{name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!posts.length && (
+        <p>
+          No posts yet. <Link to="/write">Write the first one</Link>
+        </p>
+      )}
+      {posts.map((post) => (
+        <article className="entry" key={post.id}>
+          <Meta item={post} />
+          <div>
+            <h2>
+              <Link to={'/posts/' + post.id}>{post.title}</Link>
+            </h2>
+            <p>{excerpt(post.content)}</p>
+          </div>
+        </article>
+      ))}
+    </>
+  );
+}

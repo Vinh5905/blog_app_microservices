@@ -1,48 +1,52 @@
-import React, { useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import createCommentService from '../api/commentService';
-import useResource from '../hooks/useResource';
-import { Meta } from './PostList';
-import { Remove } from './Remove';
-import AddComment from './AddComment';
 
-export default function ViewComments({ postId }) {
-  const { getAuthToken, username } = useAuth();
-  const load = useCallback(
-    () => createCommentService(getAuthToken).getComments(postId),
-    [getAuthToken, postId],
-  );
-  const { data, error, retry } = useResource(load);
+const ViewComments = ({ postId, onClose }) => {
+  const [comments, setComments] = useState([]);
+  const { username, getAuthToken } = useAuth();
+
+  useEffect(() => {
+    fetchComments();
+  }, [postId]);
+
+  const commentService = createCommentService(getAuthToken);
+
+  const fetchComments = async () => {
+    try {
+      const fetchedComments = await commentService.getComments(postId);
+      setComments(fetchedComments);
+    } catch (error) {
+      console.error('Failed to fetch comments:', error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await commentService.deleteComment(commentId);
+      fetchComments(); // Reload comments after deletion
+    } catch (error) {
+      console.error('Failed to delete comment:', error);
+    }
+  };
+
   return (
-    <section className="discussion">
-      <h2>Discussion {data && '(' + data.length + ')'}</h2>
-      {error ? (
-        <p role="alert">
-          Cannot load comments. <button onClick={retry}>Retry</button>
-        </p>
-      ) : !data ? (
-        <p role="status">Loading comments…</p>
-      ) : (
-        <>
-          <AddComment postId={postId} onAdded={retry} />
-          {!data.length && <p>No comments yet. Start the conversation.</p>}
-          {data.map((comment) => (
-            <article key={comment.id}>
-              <Meta item={comment} />
-              <p>{comment.content}</p>
-              {comment.username === username && (
-                <Remove
-                  kind="comment"
-                  onDelete={async () => {
-                    await createCommentService(getAuthToken).deleteComment(comment.id);
-                    retry();
-                  }}
-                />
-              )}
-            </article>
-          ))}
-        </>
-      )}
-    </section>
+    <div className="mt-3">
+      <h6>Comments</h6>
+      {comments.map(comment => (
+        <div key={comment.id} className="card mb-2">
+          <div className="card-body">
+            <p className="card-text">{comment.content}</p>
+            <p className="card-text"><small className="text-muted">Comment by {comment.username} on {new Date(comment.createdAt).toLocaleDateString()}</small></p>
+            {username === comment.username && (
+              <button onClick={() => handleDeleteComment(comment.id)} className="btn btn-danger btn-sm">Delete</button>
+            )}
+          </div>
+        </div>
+      ))}
+      <button className="btn btn-secondary mt-2" onClick={onClose}>Close Comments</button>
+    </div>
   );
-}
+};
+
+export default ViewComments;

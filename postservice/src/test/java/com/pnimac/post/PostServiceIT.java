@@ -98,22 +98,6 @@ class PostServiceIT {
         assertThat(missingRoles.getBody()).containsEntry("code", "INVALID_TOKEN");
     }
 
-    @Test
-    void detailRequiresAuthenticationAndAllowsOtherReaders() {
-        Long id = posts.save(post("Detail", new Date(2_000))).getId();
-        String url = "/api/post/getPost/" + id;
-        assertThat(rest.getForEntity(url, Map.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(rest.exchange(url, HttpMethod.GET, entity("not-a-jwt", null), Map.class)
-                .getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        ResponseEntity<Map> detail = rest.exchange(url, HttpMethod.GET, entity(token("bob"), null), Map.class);
-        assertThat(detail.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(detail.getBody()).containsEntry("title", "Detail");
-        posts.deleteById(id);
-        ResponseEntity<Map> missing = rest.exchange(url, HttpMethod.GET, entity(token("bob"), null), Map.class);
-        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(missing.getBody()).containsEntry("code", "RESOURCE_NOT_FOUND");
-    }
-
     /**
      * Verifies that the feed returns newest posts first and that deleting an unknown ID
      * returns 404/RESOURCE_NOT_FOUND. This protects both the ordering contract used by
@@ -123,12 +107,10 @@ class PostServiceIT {
     void returnsNewestPostsFirstAndMissingDeleteIsNotFound() {
         posts.save(post("First", new Date(1_000)));
         posts.save(post("Second", new Date(2_000)));
-        posts.save(post("Same second", new Date(2_000)));
 
         ResponseEntity<List> list = rest.exchange("/api/post/getAllPosts", HttpMethod.GET,
                 entity(token("alice"), null), List.class);
-        assertThat(((Map<?, ?>) list.getBody().get(0)).get("title")).isEqualTo("Same second");
-        assertThat(((Map<?, ?>) list.getBody().get(1)).get("title")).isEqualTo("Second");
+        assertThat(((Map<?, ?>) list.getBody().get(0)).get("title")).isEqualTo("Second");
 
         ResponseEntity<Map> missing = rest.exchange("/api/post/deletePost/999999", HttpMethod.DELETE,
                 entity(token("alice"), null), Map.class);

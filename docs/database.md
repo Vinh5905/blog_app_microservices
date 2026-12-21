@@ -63,7 +63,3 @@ WHERE p.id IS NULL;
 ~~~
 
 Kết quả dương cần điều tra lịch sử xóa và mốc phục hồi trước khi sửa dữ liệu.
-
-## Truy vấn trang đọc
-
-Trang chi tiết tra cứu khóa chính `post.id`. Danh sách dùng `ORDER BY created_at DESC, id DESC` để ổn định thứ tự khi nhiều bài cùng giây. Client lấy tóm tắt từ `content`, lọc theo `username` và tải bình luận theo ID khi mở bài. ERD và phiên bản Flyway giữ nguyên.

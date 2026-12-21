@@ -1,94 +1,84 @@
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import createUserAuthService from '../api/userAuthService';
-import { postAPI, commentAPI } from '../api';
 
 export const AuthContext = createContext(null);
-const getAuthToken = () => localStorage.getItem('jwtToken');
-const service = createUserAuthService(getAuthToken);
 
-export function AuthProvider({ children }) {
+export const AuthProvider = ({ children }) => {
+  const [authenticated, setAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
-  const [status, setStatus] = useState('checking');
+  const [loading, setLoading] = useState(true);
+
+  const getAuthToken = () => localStorage.getItem('jwtToken');
+  const userAuthService = createUserAuthService(getAuthToken);
+
   useEffect(() => {
-    function syncSession(event) {
-      if (event.key === 'jwtToken' || event.key === null) {
-        setUsername('');
-        setStatus(getAuthToken() ? 'checking' : 'guest');
+    const checkAuthStatus = async () => {
+      const token = getAuthToken();
+      if (token) {
+        try {
+          const user = await userAuthService.getCurrentUser();
+          setAuthenticated(true);
+          setUsername(user.username);
+        } catch (error) {
+          console.error('Authentication check failed', error);
+          localStorage.removeItem('jwtToken');
+        }
       }
-    }
-    window.addEventListener('storage', syncSession);
-    return () => window.removeEventListener('storage', syncSession);
-  }, []);
-  function clear(next) {
-    localStorage.removeItem('jwtToken');
-    setUsername('');
-    setStatus(next);
-  }
-  useEffect(() => {
-    if (status !== 'checking') return;
-    let active = true;
-    if (!getAuthToken()) setStatus('guest');
-    else
-      service
-        .getCurrentUser()
-        .then((user) => {
-          if (active) {
-            setUsername(user.username);
-            setStatus('ready');
-          }
-        })
-        .catch((error) => {
-          if (!active) return;
-          if (error.response?.status === 401) clear('expired');
-          else setStatus('offline');
-        });
-    return () => {
-      active = false;
+      setLoading(false);
     };
-  }, [status]);
-
-  useEffect(() => {
-    const uninstall = [postAPI, commentAPI].map((api) => {
-      const key = api.interceptors.response.use(undefined, (error) => {
-        if (
-          error.response?.status === 401 &&
-          getAuthToken() &&
-          error.config.headers.Authorization === 'Bearer ' + getAuthToken()
-        )
-          clear('expired');
-        return Promise.reject(error);
-      });
-      return () => api.interceptors.response.eject(key);
-    });
-    return () => uninstall.forEach((remove) => remove());
+    checkAuthStatus();
   }, []);
 
-  async function login(name, password) {
-    const data = await service.login(name, password);
-    localStorage.setItem('jwtToken', data.token);
-    setUsername(data.username);
-    setStatus('ready');
-  }
-  function logout() {
-    service.logout().catch(() => {});
-    clear('guest');
-  }
+  const login = async (username, password) => {
+    try {
+      const data = await userAuthService.login(username, password);
+      localStorage.setItem('jwtToken', data.token);
+      setAuthenticated(true);
+      setUsername(data.username);
+      return data;
+    } catch (error) {
+      console.error('Login failed:', error);
+      throw new Error(error.response?.data?.detail || error.response?.data?.message || 'Login failed');
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await userAuthService.logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    } finally {
+      localStorage.removeItem('jwtToken');
+      setAuthenticated(false);
+      setUsername('');
+    }
+  };
+
+  const signup = async (username, email, password) => {
+    try {
+      const data = await userAuthService.signup(username, email, password);
+      return data;
+    } catch (error) {
+      console.error('Signup failed:', error);
+      throw new Error(error.response?.data?.detail || error.response?.data?.message || 'Signup failed');
+    }
+  };
+
+  const value = {
+    authenticated,
+    username,
+    loading,
+    login,
+    logout,
+    signup,
+    getAuthToken
+  };
+
   return (
-    <AuthContext.Provider
-      value={{
-        authenticated: status === 'ready',
-        loading: status === 'checking',
-        unavailable: status === 'offline',
-        expired: status === 'expired',
-        retry: () => setStatus('checking'),
-        username,
-        getAuthToken,
-        login,
-        logout,
-        signup: service.signup,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
-}
+};
+
+export default AuthProvider;

@@ -1,355 +1,38 @@
-:root {
-  --paper: #fbfaf5;
-  --ink: #211e3c;
-  --muted: #585668;
-  --violet: #5131ba;
-  --sea: #00695d;
-  --orange: #bd4018;
-  --line: #cecbd9;
-  font:
-    17px/1.6 'Segoe UI',
-    system-ui,
-    sans-serif;
-  background: var(--paper);
-  color: var(--ink);
+.App {
+  text-align: center;
 }
-* {
-  box-sizing: border-box;
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
 }
-body,
-h1,
-h2,
-p {
-  margin: 0;
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
 }
-body {
-  overflow-wrap: anywhere;
-  border-top: 5px solid var(--violet);
-}
-header {
-  border-bottom: 1px solid var(--line);
-}
-nav,
-main {
-  width: min(100% - 48px, 990px);
-  margin: auto;
-}
-nav,
-.row,
-.heading,
-.meta {
+
+.App-header {
+  background-color: #282c34;
+  min-height: 100vh;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-nav {
-  min-height: 82px;
-  padding: 14px 0;
-}
-.brand {
-  margin-right: auto;
-  font-size: 1.4rem;
-  color: var(--ink);
-  letter-spacing: -0.05em;
-}
-.brand span {
-  color: var(--violet);
-  font: bold 1.1rem monospace;
-}
-.identity {
-  max-width: 30%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--sea);
-}
-main {
-  padding: clamp(36px, 7vw, 86px) 0 100px;
-}
-main:focus {
-  outline: none;
-}
-a,
-button {
-  color: var(--violet);
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-a:hover,
-.text:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-button,
-input,
-textarea,
-select,
-.button {
-  font: inherit;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 10px 16px;
-  color: inherit;
-  background: white;
-  min-height: 44px;
-}
-button,
-.button {
-  display: inline-block;
-  background: var(--violet);
-  color: white;
-  font-weight: 650;
-  border: 0;
-}
-button:hover,
-.button:hover {
-  background: #362183;
-  text-decoration: none;
-}
-button:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-.text,
-.text:hover,
-.danger,
-.danger:hover {
-  background: transparent;
-  color: var(--violet);
-  padding: 6px 0;
-}
-.danger,
-.danger:hover,
-[role='alert'] {
-  color: #a1252d;
-}
-.danger:hover {
-  text-decoration: underline;
-}
-:focus-visible {
-  outline: 3px solid #bc4500;
-  outline-offset: 4px;
-}
-h1,
-h2 {
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-  text-wrap: pretty;
-}
-h1 {
-  font-size: clamp(2.3rem, 6vw, 4rem);
-  margin: 12px 0 30px;
-}
-h2 {
-  font-size: clamp(1.5rem, 3.4vw, 2rem);
-  margin-bottom: 14px;
-}
-em {
-  color: var(--violet);
-}
-small,
-.meta,
-.identity {
-  font:
-    600 0.87rem/1.5 Consolas,
-    monospace;
-}
-small {
-  color: var(--orange);
-}
-.meta {
-  gap: 6px 18px;
-  color: var(--muted);
-}
-.meta strong {
-  color: var(--sea);
-}
-.cover {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 5%;
-  align-items: center;
-}
-.cover h1 {
-  font-size: clamp(3.6rem, 8vw, 6.4rem);
-  line-height: 1;
-  letter-spacing: -0.07em;
-  margin: 24px 0;
-}
-.cover p,
-.entry p {
-  color: var(--muted);
-  font-size: 1.1rem;
-  max-width: 60ch;
-}
-.cover .row {
-  margin-top: 32px;
-}
-.cover svg {
-  width: 100%;
-}
-.heading {
-  justify-content: space-between;
-  margin: 12px 0 32px;
-}
-.heading h1 {
-  margin: 0;
-}
-.heading em {
-  color: var(--orange);
-}
-select {
-  max-width: min(100%, 22ch);
-}
-.entry {
-  display: grid;
-  grid-template-columns: 20% 1fr;
-  gap: 5%;
-  border-top: 1px solid var(--line);
-  padding: 36px 0;
-}
-.entry .meta {
   flex-direction: column;
-  align-items: start;
-  padding-top: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
 }
-.entry .meta:before {
-  content: '';
-  width: 35px;
-  height: 5px;
-  background: #ff764b;
-  margin-bottom: 7px;
+
+.App-link {
+  color: #61dafb;
 }
-.entry:nth-of-type(3n + 2) .meta:before {
-  background: #18b8a4;
-}
-.entry:nth-of-type(3n) .meta:before {
-  background: #967aff;
-}
-.entry h2 a {
-  display: block;
-}
-.reader {
-  max-width: 710px;
-  margin: auto;
-}
-.reader h1 {
-  font-size: clamp(2.1rem, 5vw, 3.3rem);
-  margin-top: 28px;
-}
-.prose {
-  font:
-    1.21rem/1.82 Georgia,
-    serif;
-  border-top: 1px solid var(--line);
-  padding-top: 30px;
-}
-.prose h2 {
-  margin: 1.6em 0 0.6em;
-  color: var(--violet);
-  font-family: 'Segoe UI', sans-serif;
-}
-.prose p,
-.discussion p {
-  white-space: pre-wrap;
-  margin-bottom: 1.15em;
-}
-.discussion {
-  margin-top: 55px;
-  border-top: 4px solid var(--sea);
-  padding-top: 28px;
-}
-.discussion article {
-  border-top: 1px solid var(--line);
-  padding: 24px 0;
-}
-.discussion article p {
-  margin: 12px 0;
-}
-.panel,
-dialog {
-  max-width: min(100%, 480px);
-  margin: auto;
-  padding: clamp(20px, 4vw, 42px);
-  background: white;
-  border: 1px solid var(--line);
-  border-top: 5px solid var(--violet);
-  color: var(--ink);
-}
-.panel h1 {
-  font-size: 2.35rem;
-}
-dialog::backdrop {
-  background: #17123299;
-}
-dialog .row {
-  margin-top: 20px;
-}
-form {
-  display: grid;
-  gap: 16px;
-  margin: 24px 0;
-  justify-items: start;
-}
-label {
-  width: 100%;
-  font-weight: 650;
-}
-input,
-textarea {
-  width: 100%;
-  display: block;
-  margin-top: 6px;
-  font-weight: 400;
-  border-color: #878397;
-  resize: vertical;
-}
-@media (max-width: 720px) {
-  nav,
-  main {
-    width: calc(100% - 32px);
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
   }
-  nav {
-    gap: 12px;
-    font-size: 0.93rem;
-  }
-  .brand {
-    font-size: 1.17rem;
-  }
-  .brand span {
-    font-size: 0.88rem;
-  }
-  .identity {
-    display: none;
-  }
-  .cover,
-  .entry {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .cover svg {
-    width: min(80%, 300px);
-    margin: 24px auto;
-  }
-  .entry {
-    padding: 26px 0;
-  }
-  .entry .meta {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-  }
-  .entry .meta:before {
-    width: 12px;
-    height: 12px;
-    margin: 0;
-  }
-  .prose {
-    font-size: 1.12rem;
-  }
-  nav .button {
-    padding: 10px;
+  to {
+    transform: rotate(360deg);
   }
 }

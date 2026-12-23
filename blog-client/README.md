@@ -24,6 +24,8 @@ is still a baseline analysis, not a coverage gate.
 
 ## Dev delivery and cache checks
 
+The [release manifest](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml) pins the client by digest. The client has no Prometheus pre-promotion analysis. Test the preview before manual promotion. Open a protected article, sign out and verify that navigation completes without showing the protected content. After promotion, repeat on the public hostname and check the bundle below.
+
 [Dev](https://blogapp-dev.todicode.tech) uses the same origin for the UI and `/api/`. Keep API URLs relative. Cloudflare serves the public hostname. [Nginx](nginx.conf) listens on port 8080 inside the container.
 
 | Request | Nginx behavior | Verification |

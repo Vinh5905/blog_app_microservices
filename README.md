@@ -2,14 +2,16 @@
 
 A Java microservices blog application with a React frontend, Spring Cloud Gateway, and three Spring Boot business services. Runtime discovery uses platform DNS and configuration comes from environment/secret injection; Eureka and Spring Cloud Config are no longer runtime dependencies.
 
-## Dev deployment · 2026-12-19
+## Dev release
 
 [Open BlogApp](https://blogapp-dev.todicode.tech) · [Handoff](docs/NEXT-STEPS.md) · [Documentation](docs/README.md) · [Final acceptance](https://github.com/Vinh5905/blog-infra/blob/main/docs/final-acceptance-dev.md)
 
 | Artifact | Source revision | Evidence |
 |---|---|---|
-| React client and Nginx | `1d2a953` | [Frontend release run](https://github.com/Vinh5905/blog_app_microservices/actions/runs/50440417796) and [cache policy](blog-client/README.md) |
-| Four Java services and three Flyway images | `e947c8b` | [CI run](https://github.com/Vinh5905/blog_app_microservices/actions/runs/48857934698) and [pinned images](https://github.com/Vinh5905/blog-gitops/blob/ee24e97/environments/dev/release-values.yaml) |
+| React client, gateway and three backend services | [196b42e](https://github.com/Vinh5905/blog_app_microservices/pull/28) | [Build, scan and sign](https://github.com/Vinh5905/blog_app_microservices/actions/runs/50770990759) |
+| Three Flyway migration images | [196b42e](https://github.com/Vinh5905/blog_app_microservices/pull/28) | [GitOps release PR #85](https://github.com/Vinh5905/blog-gitops/pull/85) · [All eight digests](https://github.com/Vinh5905/blog-gitops/blob/main/environments/dev/release-values.yaml) |
+
+These revisions identify the release selected in Git. Check the active Service selector and running image IDs before reporting what serves traffic.
 
 Source CI publishes images. A separate GitOps PR selects the digests. [GitHub Webhook](https://github.com/Vinh5905/blog-gitops/blob/main/docs/github-webhook-dev.md) triggers a refresh in Argo CD. A changed Pod template starts a rollout. Check [preview and analysis](https://github.com/Vinh5905/blog-gitops/blob/main/docs/bluegreen-analysis.md) before manual promotion.
 

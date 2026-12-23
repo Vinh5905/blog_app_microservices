@@ -2,6 +2,8 @@
 
 [Nghiệp vụ](business-flow.md) · [API](api.md) · [ERD](database.md) · [JWT và quyền sở hữu](authentication.md) · [Chạy và debug local](local-development.md)
 
+[CI phát hành](https://github.com/Vinh5905/blog_app_microservices/actions/runs/50770990759) → [PR ghim tám digest](https://github.com/Vinh5905/blog-gitops/pull/85) → [Kiểm tra preview và chuyển traffic](https://github.com/Vinh5905/blog-gitops/blob/main/docs/release-dev.md). Xem [nhật ký thay đổi](CHANGELOG.md) để đối chiếu kiểm thử Compose với bản dev.
+
 | Nhu cầu | Tài liệu |
 |---|---|
 | Chạy local và kiểm tra giao diện | [Compose](../README.md) · [Vite và Nginx](../blog-client/README.md) |

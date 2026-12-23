@@ -15,6 +15,12 @@ Source CI publishes images. A separate GitOps PR selects the digests. [GitHub We
 
 ## Architecture
 
+![BlogApp on AWS with GitOps delivery, blue-green deployments, monitoring and recovery](images/blogapp-dev-architecture.png)
+
+[Full-size diagram (4800 × 3100)](images/blogapp-dev-architecture.png) · [Interactive architecture map](https://vinh5905.github.io/blogapp-architecture/#overview)
+
+### Request flow
+
 ~~~mermaid
 flowchart LR
   Browser --> CF[Cloudflare] --> ALB --> Traefik
